@@ -56,6 +56,8 @@ var held_item: Dictionary = {}
 var dropped_items: Array[Dictionary] = []
 var station_positions: Dictionary = STATIONS.duplicate()
 var player_position := Vector2(324, 258)
+var player_moving := false
+var player_facing_right := true
 var touch_vector := Vector2.ZERO
 var joystick_touch_id := -1
 var mouse_joystick := false
@@ -97,6 +99,8 @@ func start_shift() -> void:
 	held_item.clear()
 	dropped_items.clear()
 	player_position = Vector2(324, 258)
+	player_moving = false
+	player_facing_right = true
 	disabled_station = ""
 	surge_time = 0.0
 	surge_elapsed = 0.0
@@ -211,7 +215,11 @@ func _update_joystick(point: Vector2) -> void:
 
 func _move_player(direction: Vector2, delta: float) -> void:
 	if direction.length() < 0.08:
+		player_moving = false
 		return
+	player_moving = true
+	if absf(direction.x) > 0.05:
+		player_facing_right = direction.x > 0.0
 	var velocity := direction.normalized() * MOVE_SPEED * delta
 	var candidate_x := player_position + Vector2(velocity.x, 0)
 	if _position_is_free(candidate_x):
@@ -474,13 +482,16 @@ func _draw_blocker_edges() -> void:
 
 
 func _draw_sources() -> void:
+	var source_index := 0
 	for kind: String in SOURCES:
-		var position: Vector2 = SOURCES[kind]
+		var hover := sin(pulse * 3.0 + float(source_index) * 1.7) * 1.4
+		var position: Vector2 = SOURCES[kind] + Vector2(0, hover)
 		var color: Color = KIND_DATA[kind].color
 		draw_circle(position, 20.0, Color(0.03, 0.04, 0.05, 0.82))
 		draw_circle(position, 17.0, Color(color, 0.28))
 		draw_circle(position, 14.0, color, false, 2.0)
 		_draw_kind_icon(kind, position, 0.82)
+		source_index += 1
 
 
 func _draw_stations() -> void:
@@ -503,17 +514,35 @@ func _draw_stations() -> void:
 
 
 func _draw_dropped_items() -> void:
-	for item: Dictionary in dropped_items:
-		_draw_package(item, item.position, 0.75)
+	for index: int in range(dropped_items.size()):
+		var item: Dictionary = dropped_items[index]
+		var hover := sin(pulse * 4.0 + float(index) * 1.9) * 1.1
+		_draw_package(item, item.position + Vector2(0, hover), 0.75)
 
 
 func _draw_player() -> void:
-	draw_set_transform(player_position + Vector2(0, 3), 0.0, Vector2(1.0, 0.38))
+	var walk_wave := sin(pulse * 12.0) if player_moving else sin(pulse * 2.2) * 0.18
+	var bob := -absf(walk_wave) * (2.4 if player_moving else 1.1)
+	var lean := walk_wave * (0.035 if player_moving else 0.012)
+	var stretch := absf(walk_wave) * (0.035 if player_moving else 0.012)
+	var facing := 1.0 if player_facing_right else -1.0
+	var shadow_scale := 1.0 - absf(bob) * 0.018
+
+	draw_set_transform(player_position + Vector2(0, 3), 0.0, Vector2(shadow_scale, 0.38 * shadow_scale))
 	draw_circle(Vector2.ZERO, 13.0, Color(0.01, 0.02, 0.02, 0.66))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_texture_rect(INVESTIGATOR, Rect2(player_position + Vector2(-20, -60), Vector2(40, 64)), false)
+
+	draw_set_transform(
+		player_position + Vector2(0, bob),
+		lean * facing,
+		Vector2(facing * (1.0 - stretch), 1.0 + stretch)
+	)
+	draw_texture_rect(INVESTIGATOR, Rect2(Vector2(-20, -60), Vector2(40, 64)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	if not held_item.is_empty():
-		_draw_package(held_item, player_position + Vector2(0, -67), 0.9)
+		var package_hover := sin(pulse * 8.0) * 1.2
+		_draw_package(held_item, player_position + Vector2(0, -67 + bob + package_hover), 0.9)
 
 
 func _draw_package(item: Dictionary, position: Vector2, scale: float) -> void:

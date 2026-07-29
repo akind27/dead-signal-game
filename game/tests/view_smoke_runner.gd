@@ -57,6 +57,10 @@ func _ready() -> void:
 	var start_x: float = mounted_view.world.player_position.x
 	mounted_view.world.call("_move_player", Vector2.RIGHT, 0.1)
 	_expect(mounted_view.world.player_position.x > start_x, "signal shift uses continuous direct movement")
+	_expect(mounted_view.world.player_moving, "movement activates the character walk animation")
+	_expect(mounted_view.world.player_facing_right, "character animation follows movement direction")
+	mounted_view.world.call("_move_player", Vector2.LEFT, 0.01)
+	_expect(not mounted_view.world.player_facing_right, "character turns toward the movement direction")
 	var order_kind := str(mounted_view.world.tickets[0].kind)
 	mounted_view.world.player_position = SignalShiftCanvas.SOURCES[order_kind]
 	mounted_view.world.action_started()
