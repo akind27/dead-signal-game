@@ -113,6 +113,8 @@ The root web project packages the exported game for production hosting. Build it
 npm run build
 ```
 
-Production: [play Dead Signal](https://dead-signal-akind.akind10.chatgpt.site)
+Public production build: [play Dead Signal](https://akind27.github.io/dead-signal-game/)
+
+The public build is anonymous and requires no player account or OpenAI sign-in. Its repository contains only the compiled Godot Web/PWA files; editable game source remains in this workspace.
 
 See `TECHNICAL_PLAN.md`, `TEST_PLAN.md`, `PERFORMANCE_REPORT.md`, and `KNOWN_ISSUES.md` for verified status and limitations.
