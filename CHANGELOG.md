@@ -11,3 +11,6 @@
 - Exported a single-threaded Godot 4.6.3 Web/PWA build with standalone landscape manifest, service worker, offline page, and safe-area metadata.
 - Added lossless production streaming for the official Godot runtime to satisfy the host's per-asset ceiling.
 - Added 1,000-seed, save, migration, and UI view smoke tests plus a production launcher build.
+- Replaced the block-based field prototype with four original, detailed oblique pixel-art environments and an illustrated investigator sprite.
+- Made headquarters stations, procedural routes, evidence traces, anchors, and tools direct visual interaction targets with minimal HUD text.
+- Added illustrated case cards and location-specific briefing backgrounds.

@@ -9,6 +9,12 @@ func _ready() -> void:
 	var generator := DeadSignalCaseGenerator.new(ContentDatabase.get_catalog())
 	var case_data: Dictionary = generator.generate(SeedService.stable_seed("view-smoke"))
 
+	await _mount_payload_view(preload("res://scripts/views/headquarters_view.gd"), {}, "headquarters")
+	_expect(mounted_view.world is ImmersiveHeadquartersCanvas, "headquarters mounts the illustrated interactive world")
+
+	await _mount_payload_view(preload("res://scripts/views/incident_board_view.gd"), {}, "incident-board")
+	_expect(mounted_view.daily_case.has("location_id"), "incident board creates an illustrated daily case card")
+
 	await _mount_payload_view(
 		preload("res://scripts/views/briefing_view.gd"),
 		{"case": case_data, "practice": true},
@@ -42,7 +48,7 @@ func _ready() -> void:
 		mounted_view.queue_free()
 	await get_tree().process_frame
 	if failures.is_empty():
-		print("PASS: payload and investigation views mounted successfully")
+		print("PASS: illustrated headquarters, case flow, and investigation views mounted successfully")
 		get_tree().quit(0)
 	else:
 		for failure: String in failures:

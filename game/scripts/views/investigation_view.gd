@@ -2,7 +2,7 @@ extends Control
 
 var case_data: Dictionary
 var runtime: Dictionary
-var world: LocationCanvas
+var world: ImmersiveLocationCanvas
 var pressure_bar: ProgressBar
 var pressure_label: Label
 var objective_label: Label
@@ -20,15 +20,16 @@ func _ready() -> void:
 		return
 
 	DeadSignalUI.background(self, "", Color("#11151b"))
-	_build_header()
-	world = LocationCanvas.new()
-	world.position = Vector2(0, 45)
-	world.size = Vector2(640, 241)
+	world = ImmersiveLocationCanvas.new()
+	world.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world.configure(case_data, runtime)
 	world.zone_reached.connect(_zone_reached)
 	world.hotspot_requested.connect(func(_hotspot: Dictionary) -> void: _use_selected_tool())
 	add_child(world)
+	_build_header()
 	_build_toolbar()
+	if not GameState.selected_tools.is_empty():
+		_select_tool(str(GameState.selected_tools[0]))
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,69 +46,94 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _build_header() -> void:
 	var header := PanelContainer.new()
-	header.position = Vector2(0, 0)
-	header.size = Vector2(640, 45)
+	header.position = Vector2(8, 8)
+	header.size = Vector2(624, 38)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#10161a")
-	style.border_color = Color("#39464d")
-	style.border_width_bottom = 2
+	style.bg_color = Color("#081014dc")
+	style.border_color = Color("#65756f")
+	style.set_border_width_all(1)
+	style.corner_radius_top_left = 3
+	style.corner_radius_top_right = 3
+	style.corner_radius_bottom_left = 3
+	style.corner_radius_bottom_right = 3
+	style.content_margin_left = 8
+	style.content_margin_right = 6
 	header.add_theme_stylebox_override("panel", style)
 	add_child(header)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	header.add_child(row)
 	var pressure_copy := VBoxContainer.new()
-	pressure_copy.custom_minimum_size = Vector2(180, 36)
+	pressure_copy.custom_minimum_size = Vector2(142, 32)
 	row.add_child(pressure_copy)
-	pressure_label = DeadSignalUI.label("SIGNAL PRESSURE", 10, DeadSignalUI.CYAN)
+	pressure_label = DeadSignalUI.label("SIGNAL 00", 9, DeadSignalUI.CYAN)
 	pressure_copy.add_child(pressure_label)
 	pressure_bar = ProgressBar.new()
 	pressure_bar.max_value = 100
 	pressure_bar.show_percentage = false
-	pressure_bar.custom_minimum_size = Vector2(176, 10)
+	pressure_bar.custom_minimum_size = Vector2(138, 8)
 	pressure_copy.add_child(pressure_bar)
-	objective_label = DeadSignalUI.label("Locate evidence • identify anchor", 11, DeadSignalUI.PAPER)
+	objective_label = DeadSignalUI.label("◇ 0  •  ANCHOR HIDDEN", 10, DeadSignalUI.PAPER)
 	objective_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(objective_label)
-	row.add_child(DeadSignalUI.button("JOURNAL", _open_journal, Vector2(86, 34)))
-	row.add_child(DeadSignalUI.button("Ⅱ", _open_pause, Vector2(42, 34)))
+	row.add_child(DeadSignalUI.button("▤", _open_journal, Vector2(38, 30)))
+	row.add_child(DeadSignalUI.button("Ⅱ", _open_pause, Vector2(38, 30)))
 
 func _build_toolbar() -> void:
 	var toolbar := PanelContainer.new()
-	toolbar.position = Vector2(0, 286)
-	toolbar.size = Vector2(640, 74)
+	toolbar.position = Vector2(8, 300)
+	toolbar.size = Vector2(624, 52)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#10161a")
-	style.border_color = Color("#39464d")
-	style.border_width_top = 2
+	style.bg_color = Color("#081014e8")
+	style.border_color = Color("#65756f")
+	style.set_border_width_all(1)
+	style.corner_radius_top_left = 3
+	style.corner_radius_top_right = 3
+	style.corner_radius_bottom_left = 3
+	style.corner_radius_bottom_right = 3
+	style.content_margin_left = 6
+	style.content_margin_right = 6
 	toolbar.add_theme_stylebox_override("panel", style)
 	add_child(toolbar)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 2)
-	toolbar.add_child(outer)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	outer.add_child(row)
+	toolbar.add_child(row)
 	for tool_id: String in GameState.selected_tools:
 		var tool := ContentDatabase.get_tool(tool_id)
 		var button := Button.new()
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(104, 40)
+		button.custom_minimum_size = Vector2(58, 42)
+		button.tooltip_text = str(tool.name)
 		button.pressed.connect(_select_tool.bind(tool_id))
 		tool_buttons[tool_id] = button
-		var button_row := HBoxContainer.new()
-		button_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
-		button.add_child(button_row)
-		button_row.add_child(DeadSignalUI.texture_icon(tool.icon, Vector2(26, 26)))
-		button_row.add_child(DeadSignalUI.label(tool.short_name, 9, DeadSignalUI.PAPER))
+		var icon := DeadSignalUI.texture_icon(tool.icon, Vector2(34, 34))
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE, 2)
+		button.add_child(icon)
 		row.add_child(button)
-	use_button = DeadSignalUI.button("USE ON ZONE", _use_selected_tool, Vector2(118, 40))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	use_button = DeadSignalUI.button("SCAN", _use_selected_tool, Vector2(92, 42))
 	row.add_child(use_button)
-	row.add_child(DeadSignalUI.button("LEAVE", _confirm_leave, Vector2(72, 40)))
-	status_label = DeadSignalUI.label("Tap a lit zone to move. Tap its marker or use the current zone button.", 10, DeadSignalUI.MUTED)
-	status_label.custom_minimum_size.y = 18
-	outer.add_child(status_label)
+	row.add_child(DeadSignalUI.button("↩", _confirm_leave, Vector2(48, 42)))
+
+	var toast := PanelContainer.new()
+	toast.position = Vector2(82, 264)
+	toast.size = Vector2(476, 28)
+	var toast_style := StyleBoxFlat.new()
+	toast_style.bg_color = Color("#081014d9")
+	toast_style.corner_radius_top_left = 3
+	toast_style.corner_radius_top_right = 3
+	toast_style.corner_radius_bottom_left = 3
+	toast_style.corner_radius_bottom_right = 3
+	toast_style.content_margin_left = 8
+	toast_style.content_margin_right = 8
+	toast.add_theme_stylebox_override("panel", toast_style)
+	add_child(toast)
+	status_label = DeadSignalUI.label("Tap a glowing trace to investigate.", 10, DeadSignalUI.PAPER)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_child(status_label)
 
 func _select_tool(tool_id: String) -> void:
 	selected_tool = tool_id
@@ -186,7 +212,7 @@ func _refresh() -> void:
 	if pressure_bar == null:
 		return
 	pressure_bar.value = int(runtime.pressure)
-	pressure_label.text = "SIGNAL PRESSURE  %d" % int(runtime.pressure)
+	pressure_label.text = "SIGNAL %02d" % int(runtime.pressure)
 	if int(runtime.pressure) >= 85:
 		pressure_label.add_theme_color_override("font_color", DeadSignalUI.DANGER)
 	elif int(runtime.pressure) >= 60:
@@ -201,9 +227,9 @@ func _refresh() -> void:
 		or observation_count >= 2
 	)
 	objective_label.text = (
-		"%d observations • anchor in zone %02d" % [observation_count, int(case_data.anchor.zone) + 1]
+		"◇ %d  •  ANCHOR %02d" % [observation_count, int(case_data.anchor.zone) + 1]
 		if anchor_revealed
-		else "%d observations • anchor trace unresolved" % observation_count
+		else "◇ %d  •  ANCHOR HIDDEN" % observation_count
 	)
 	if world != null:
 		world.set_anchor_revealed(anchor_revealed)
