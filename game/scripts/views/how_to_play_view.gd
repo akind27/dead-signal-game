@@ -40,12 +40,12 @@ func _ready() -> void:
 	))
 	grid.add_child(_step_card(
 		"2", "PICK A PACKAGE",
-		"Match a ticket's color. Walk to that colored intake bin and press A, Space, or E.",
+		"Follow the arrow to the marked intake bin. Press A, Space, or E to pick up its package.",
 		DeadSignalUI.CYAN
 	))
 	grid.add_child(_step_card(
 		"3", "FOLLOW THE ICONS",
-		"Tickets read left to right. Carry the package to each matching station and hold the action button until its ring fills.",
+		"The arrow and banner name the next station. Hold the action button there until its ring fills.",
 		DeadSignalUI.GREEN
 	))
 	grid.add_child(_step_card(

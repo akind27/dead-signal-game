@@ -53,7 +53,9 @@ func _ready() -> void:
 		"signal-shift"
 	)
 	_expect(mounted_view.world.running, "signal shift starts immediately")
-	_expect(mounted_view.world.tickets.size() == 2, "signal shift starts with two visual tickets")
+	_expect(mounted_view.world.tickets.size() == 1, "signal shift starts with one focused visual ticket")
+	var first_target: Dictionary = mounted_view.world.call("_guide_target")
+	_expect(int(first_target.get("step", 0)) == 1, "shift begins by pointing to the package pickup")
 	var start_x: float = mounted_view.world.player_position.x
 	mounted_view.world.call("_move_player", Vector2.RIGHT, 0.1)
 	_expect(mounted_view.world.player_position.x > start_x, "signal shift uses continuous direct movement")
@@ -67,16 +69,23 @@ func _ready() -> void:
 	mounted_view.world.action_ended()
 	_expect(str(mounted_view.world.held_item.get("kind", "")) == order_kind, "action button picks up the matching package")
 	var recipe: Array = SignalShiftCanvas.KIND_DATA[order_kind].recipe
+	var work_target: Dictionary = mounted_view.world.call("_guide_target")
+	_expect(str(work_target.get("label", "")).contains(str(recipe[0]).to_upper()), "guide names the first required station")
+	_expect(str(mounted_view.world.action_context) == "HOLD", "action button changes from PICK to HOLD")
 	for station_id: String in recipe:
 		mounted_view.world.player_position = mounted_view.world.station_positions[station_id]
 		mounted_view.world.action_started()
 		mounted_view.world.call("_process_at_station", SignalShiftCanvas.PROCESS_SECONDS + 0.1)
 		mounted_view.world.action_ended()
+	var send_target: Dictionary = mounted_view.world.call("_guide_target")
+	_expect(int(send_target.get("step", 0)) == 4, "guide advances to dispatch after both stations")
+	_expect(str(mounted_view.world.action_context) == "SEND", "action button changes to SEND")
 	mounted_view.world.player_position = mounted_view.world.station_positions.send
 	mounted_view.world.action_started()
 	mounted_view.world.action_ended()
 	_expect(mounted_view.world.deliveries == 1, "processed package can be dispatched")
 	_expect(mounted_view.world.score > 0, "dispatch awards a timed score")
+	_expect(mounted_view.world.tickets.size() == 2, "overlapping tickets begin only after the first guided delivery")
 	mounted_view.world.stop_shift()
 
 	GameState.begin_case(case_data, ["signal_meter", "recorder", "camera"])

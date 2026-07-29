@@ -15,13 +15,14 @@ func _ready() -> void:
 	world.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world.configure(practice)
 	world.shift_over.connect(_show_result)
+	world.action_context_changed.connect(_set_action_context)
 	add_child(world)
 
 	action_button = Button.new()
-	action_button.text = "A"
+	action_button.text = "A\nPICK"
 	action_button.position = Vector2(554, 266)
 	action_button.size = Vector2(72, 72)
-	action_button.add_theme_font_size_override("font_size", 24)
+	action_button.add_theme_font_size_override("font_size", 14)
 	action_button.add_theme_color_override("font_color", DeadSignalUI.PAPER)
 	action_button.add_theme_color_override("font_pressed_color", DeadSignalUI.AMBER)
 	var normal := StyleBoxFlat.new()
@@ -50,6 +51,11 @@ func _ready() -> void:
 	add_child(exit)
 
 	world.start_shift()
+
+
+func _set_action_context(label: String, color: Color) -> void:
+	action_button.text = "A\n%s" % label
+	action_button.add_theme_color_override("font_color", color)
 
 
 func _show_result(result: Dictionary) -> void:
@@ -119,9 +125,9 @@ func _show_quick_help() -> void:
 	column.add_child(DeadSignalUI.title("QUICK GUIDE"))
 	for line: String in [
 		"① MOVE  —  joystick / WASD / arrows",
-		"② PICK  —  match the ticket color",
-		"③ WORK  —  follow icons; hold A / Space / E",
-		"④ SEND  —  green station before the bar empties",
+		"② FOLLOW  —  arrow points to your next stop",
+		"③ ACT  —  press or hold the labeled A button",
+		"④ REPEAT  —  PICK → WORK → WORK → SEND",
 	]:
 		column.add_child(DeadSignalUI.label(line, 12, DeadSignalUI.PAPER))
 	var spacer := Control.new()

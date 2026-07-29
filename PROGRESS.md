@@ -21,6 +21,7 @@
 - [x] Phase 7.2 — horizontal menu-layout regression fix and in-game player guide
 - [x] Phase 7.3 — Signal Shift single-player arcade redesign with continuous movement, mobile controls, workstations, visual orders, hazards, and scoring
 - [x] Phase 7.4 — lightweight character and package animation
+- [x] Phase 7.5 — direct in-world task guidance and focused first-order onboarding
 - [ ] Phase 8 — automated and desktop Web checks complete; physical-device matrix remains untested
 
 The unchecked final phase is an explicit hardware-validation limitation, not an unfinished gameplay system.

@@ -20,4 +20,5 @@
 - Added continuous WASD/arrow movement, a mobile virtual joystick, one universal action button, package pickup/drop, hold-to-process workstations, timed visual tickets, combo scoring, dropped objects, and temporary signal-surge station failures.
 - Added a deterministic daily shift, a slower surge-free practice shift, saved best scores and deliveries, a low-text guide, quick pause guide, and end-of-shift star results.
 - Added subtle walk, turn, idle-bob, carried-package, dropped-package, and intake-package animation.
+- Added a focused first order, persistent objective banner, active-ticket highlight, labeled packages and stations, in-world destination arrow, numbered target ring, and context-sensitive action button.
 - Moved the earlier deduction flow behind an optional Archive entry instead of using it as the default game.

@@ -3,6 +3,7 @@ extends Control
 
 signal shift_over(result: Dictionary)
 signal cue_changed(text: String, color: Color)
+signal action_context_changed(label: String, color: Color)
 
 const BACKGROUND := preload("res://assets/visual/generated/headquarters.png")
 const INVESTIGATOR := preload("res://assets/visual/generated/investigator.png")
@@ -72,6 +73,8 @@ var cue_time := 0.0
 var disabled_station := ""
 var surge_time := 0.0
 var surge_elapsed := 0.0
+var action_context := "PICK"
+var action_context_color := Color("#d8cfb2")
 
 
 func configure(is_practice: bool) -> void:
@@ -105,8 +108,8 @@ func start_shift() -> void:
 	surge_time = 0.0
 	surge_elapsed = 0.0
 	_spawn_order()
-	_spawn_order()
-	_set_cue("MOVE • PICK • HOLD • SEND", Color("#7ee4d6"), 4.0)
+	_set_cue("FOLLOW THE ARROW", Color("#7ee4d6"), 2.5)
+	_update_action_context(true)
 	queue_redraw()
 
 
@@ -170,11 +173,12 @@ func _process(delta: float) -> void:
 
 	time_left = maxf(0.0, time_left - delta)
 	spawn_elapsed += delta
-	if spawn_elapsed >= 11.0 and tickets.size() < 4:
+	if deliveries > 0 and spawn_elapsed >= 11.0 and tickets.size() < 4:
 		spawn_elapsed = 0.0
 		_spawn_order()
 	_update_tickets(delta)
 	_update_surge(delta)
+	_update_action_context()
 	if time_left <= 0.0:
 		_finish_shift()
 	queue_redraw()
@@ -244,6 +248,7 @@ func _action_pressed() -> void:
 		if dropped_index >= 0:
 			held_item = dropped_items.pop_at(dropped_index)
 			_set_cue("PICKED UP", held_item.color, 1.0)
+			_update_action_context()
 			return
 		var source_kind := _nearest_source()
 		if not source_kind.is_empty():
@@ -253,6 +258,7 @@ func _action_pressed() -> void:
 				"color": KIND_DATA[source_kind].color,
 			}
 			_set_cue("PACKAGE READY", held_item.color, 1.0)
+			_update_action_context()
 		return
 
 	if held_item.is_empty():
@@ -298,6 +304,7 @@ func _process_at_station(delta: float) -> void:
 			_set_cue("READY TO SEND", Color("#f0b85a"), 1.5)
 		else:
 			_set_cue("NEXT STATION", held_item.color, 1.0)
+		_update_action_context()
 
 
 func _drop_item() -> void:
@@ -306,6 +313,7 @@ func _drop_item() -> void:
 	dropped_items.append(dropped)
 	held_item.clear()
 	_set_cue("DROPPED", Color("#a3aaa5"), 0.8)
+	_update_action_context()
 
 
 func _deliver_item() -> void:
@@ -329,8 +337,9 @@ func _deliver_item() -> void:
 	held_item.clear()
 	AudioService.play_evidence()
 	_set_cue("+%d  COMBO x%d" % [earned, streak], Color("#9fc85f"), 1.4)
-	if tickets.size() < 2 and time_left > 8.0:
+	while tickets.size() < 2 and time_left > 8.0:
 		_spawn_order()
+	_update_action_context()
 
 
 func _nearest_source() -> String:
@@ -377,6 +386,62 @@ func _expected_station() -> String:
 	var recipe: Array = KIND_DATA[str(held_item.kind)].recipe
 	var stage := int(held_item.stage)
 	return str(recipe[stage]) if stage < recipe.size() else ""
+
+
+func _active_ticket_index() -> int:
+	if tickets.is_empty():
+		return -1
+	if not held_item.is_empty():
+		for index: int in range(tickets.size()):
+			if str(tickets[index].kind) == str(held_item.kind):
+				return index
+	return 0
+
+
+func _guide_target() -> Dictionary:
+	var ticket_index := _active_ticket_index()
+	if ticket_index < 0:
+		return {}
+	if held_item.is_empty():
+		var kind := str(tickets[ticket_index].kind)
+		return {
+			"position": SOURCES[kind],
+			"color": KIND_DATA[kind].color,
+			"step": 1,
+			"label": "PICK %s PACKAGE" % kind.to_upper(),
+			"short_label": "PICK",
+		}
+	var expected_station := _expected_station()
+	if not expected_station.is_empty():
+		var station_color := Color("#e56b84") if expected_station == disabled_station else _station_color(expected_station)
+		return {
+			"position": station_positions[expected_station],
+			"color": station_color,
+			"step": int(held_item.stage) + 2,
+			"label": (
+				"WAIT • %s REBOOTING" % expected_station.to_upper()
+				if expected_station == disabled_station
+				else "HOLD A AT %s" % expected_station.to_upper()
+			),
+			"short_label": "HOLD",
+		}
+	return {
+		"position": station_positions.send,
+		"color": _station_color("send"),
+		"step": 4,
+		"label": "SEND PACKAGE",
+		"short_label": "SEND",
+	}
+
+
+func _update_action_context(force: bool = false) -> void:
+	var target := _guide_target()
+	var next_context := str(target.get("short_label", "WAIT"))
+	var next_color: Color = target.get("color", Color("#d8cfb2"))
+	if force or next_context != action_context or next_color != action_context_color:
+		action_context = next_context
+		action_context_color = next_color
+		action_context_changed.emit(action_context, action_context_color)
 
 
 func _spawn_order() -> void:
@@ -468,6 +533,7 @@ func _draw() -> void:
 	draw_texture_rect(BACKGROUND, Rect2(Vector2.ZERO, size), false)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.02, 0.025, 0.18))
 	_draw_blocker_edges()
+	_draw_guide_path()
 	_draw_sources()
 	_draw_stations()
 	_draw_dropped_items()
@@ -481,6 +547,57 @@ func _draw_blocker_edges() -> void:
 		draw_line(blocker.position + Vector2(0, blocker.size.y), blocker.end, Color(0.08, 0.10, 0.10, 0.38), 2.0)
 
 
+func _draw_guide_path() -> void:
+	var target := _guide_target()
+	if target.is_empty():
+		return
+	var target_position: Vector2 = target.position
+	var color: Color = target.color
+	var route := target_position - player_position
+	var route_length := route.length()
+	if route_length > 1.0:
+		var direction := route / route_length
+		var start := player_position + direction * 18.0
+		var finish := target_position - direction * 28.0
+		var visible_length := start.distance_to(finish)
+		var distance := 0.0
+		while distance < visible_length:
+			var dash_start := start + direction * distance
+			var dash_end := start + direction * minf(distance + 7.0, visible_length)
+			draw_line(dash_start, dash_end, Color(color, 0.72), 2.5)
+			distance += 13.0
+		var arrow_tip := target_position - direction * 25.0
+		var side := direction.rotated(PI * 0.5)
+		draw_colored_polygon(PackedVector2Array([
+			arrow_tip,
+			arrow_tip - direction * 10.0 + side * 6.0,
+			arrow_tip - direction * 10.0 - side * 6.0,
+		]), Color(color, 0.92))
+	var pulse_radius := 30.0 + sin(pulse * 5.0) * 3.0
+	draw_circle(target_position, pulse_radius, Color(color, 0.09))
+	draw_arc(target_position, pulse_radius, 0.0, TAU, 32, Color(color, 0.95), 3.0)
+	var step_position := target_position + Vector2(-pulse_radius + 2.0, -pulse_radius + 2.0)
+	draw_circle(step_position, 10.0, Color("#0b1114"))
+	draw_circle(step_position, 10.0, color, false, 2.0)
+	draw_string(
+		ThemeDB.fallback_font,
+		step_position + Vector2(-4, 4),
+		str(int(target.step)),
+		HORIZONTAL_ALIGNMENT_CENTER,
+		8,
+		10,
+		color
+	)
+
+
+func _draw_world_label(text: String, center: Vector2, color: Color) -> void:
+	var text_width := ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+	var rect := Rect2(center - Vector2(text_width * 0.5 + 5.0, 7.0), Vector2(text_width + 10.0, 14.0))
+	draw_rect(rect, Color(0.02, 0.03, 0.04, 0.84))
+	draw_rect(rect, Color(color, 0.82), false, 1.0)
+	draw_string(ThemeDB.fallback_font, rect.position + Vector2(5, 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, color)
+
+
 func _draw_sources() -> void:
 	var source_index := 0
 	for kind: String in SOURCES:
@@ -491,6 +608,7 @@ func _draw_sources() -> void:
 		draw_circle(position, 17.0, Color(color, 0.28))
 		draw_circle(position, 14.0, color, false, 2.0)
 		_draw_kind_icon(kind, position, 0.82)
+		_draw_world_label(kind.to_upper(), SOURCES[kind] + Vector2(0, 30), color)
 		source_index += 1
 
 
@@ -505,6 +623,7 @@ func _draw_stations() -> void:
 		draw_circle(position, radius, Color(accent, 0.24 if not disabled else 0.42))
 		draw_circle(position, radius, Color(accent, 0.88), false, 2.0)
 		_draw_station_icon(station_id, position, accent)
+		_draw_world_label(station_id.to_upper(), position + Vector2(0, 34), accent)
 		if disabled:
 			draw_line(position + Vector2(-12, -12), position + Vector2(12, 12), accent, 3.0)
 			draw_line(position + Vector2(12, -12), position + Vector2(-12, 12), accent, 3.0)
@@ -558,39 +677,54 @@ func _draw_package(item: Dictionary, position: Vector2, scale: float) -> void:
 
 
 func _draw_hud() -> void:
-	draw_rect(Rect2(7, 7, 626, 48), Color(0.02, 0.035, 0.045, 0.90))
-	draw_rect(Rect2(7, 7, 626, 48), Color("#64736d"), false, 1.0)
+	draw_rect(Rect2(7, 7, 626, 55), Color(0.02, 0.035, 0.045, 0.92))
+	draw_rect(Rect2(7, 7, 626, 55), Color("#64736d"), false, 1.0)
 	draw_string(ThemeDB.fallback_font, Vector2(17, 28), "%02d" % ceili(time_left), HORIZONTAL_ALIGNMENT_LEFT, 42, 18, Color("#f0b85a"))
 	draw_string(ThemeDB.fallback_font, Vector2(17, 45), "SHIFT", HORIZONTAL_ALIGNMENT_LEFT, 42, 9, Color("#a3aaa5"))
 	draw_string(ThemeDB.fallback_font, Vector2(574, 27), "%04d" % score, HORIZONTAL_ALIGNMENT_RIGHT, 48, 15, Color("#d8cfb2"))
 	draw_string(ThemeDB.fallback_font, Vector2(574, 44), "x%d" % maxi(1, streak), HORIZONTAL_ALIGNMENT_RIGHT, 48, 10, Color("#9fc85f"))
 
+	var active_ticket := _active_ticket_index()
 	for index: int in range(mini(4, tickets.size())):
-		_draw_ticket(tickets[index], Vector2(75 + index * 119, 11))
+		_draw_ticket(tickets[index], Vector2(75 + index * 119, 11), index == active_ticket)
 
-	if cue_time > 0.0:
-		var width := ThemeDB.fallback_font.get_string_size(cue_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
-		var cue_rect := Rect2(Vector2(320.0 - width * 0.5, 61), Vector2(width, 25))
+	var target := _guide_target()
+	if not target.is_empty():
+		var goal_text := "%d  %s" % [int(target.step), str(target.label)]
+		var goal_color: Color = target.color
+		var width := ThemeDB.fallback_font.get_string_size(goal_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 26.0
+		var cue_rect := Rect2(Vector2(320.0 - width * 0.5, 67), Vector2(width, 27))
 		draw_rect(cue_rect, Color(0.02, 0.03, 0.04, 0.88))
-		draw_rect(cue_rect, Color(cue_color, 0.75), false, 1.0)
-		draw_string(ThemeDB.fallback_font, cue_rect.position + Vector2(11, 17), cue_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, cue_color)
+		draw_rect(cue_rect, Color(goal_color, 0.92), false, 2.0)
+		draw_string(ThemeDB.fallback_font, cue_rect.position + Vector2(13, 18), goal_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, goal_color)
+
+	if cue_time > 0.0 and cue_text != "FOLLOW THE ARROW":
+		var toast_width := ThemeDB.fallback_font.get_string_size(cue_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x + 18.0
+		var toast_rect := Rect2(Vector2(320.0 - toast_width * 0.5, 98), Vector2(toast_width, 20))
+		draw_rect(toast_rect, Color(0.02, 0.03, 0.04, 0.84))
+		draw_string(ThemeDB.fallback_font, toast_rect.position + Vector2(9, 14), cue_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, cue_color)
 
 
-func _draw_ticket(ticket: Dictionary, position: Vector2) -> void:
-	var rect := Rect2(position, Vector2(111, 39))
+func _draw_ticket(ticket: Dictionary, position: Vector2, active: bool) -> void:
+	var rect := Rect2(position, Vector2(111, 46))
 	var kind := str(ticket.kind)
 	var color: Color = KIND_DATA[kind].color
-	draw_rect(rect, Color(0.06, 0.08, 0.09, 0.94))
-	draw_rect(rect, Color(color, 0.72), false, 1.0)
-	_draw_kind_icon(kind, position + Vector2(17, 17), 0.72)
+	draw_rect(rect, Color(0.06, 0.08, 0.09, 0.98 if active else 0.88))
+	draw_rect(rect, Color("#ffffff") if active else Color(color, 0.72), false, 2.0 if active else 1.0)
+	draw_string(ThemeDB.fallback_font, position + Vector2(5, 10), kind.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, 58, 8, color)
+	if active:
+		draw_string(ThemeDB.fallback_font, position + Vector2(67, 10), "ACTIVE", HORIZONTAL_ALIGNMENT_LEFT, 40, 7, Color("#ffffff"))
+	_draw_kind_icon(kind, position + Vector2(14, 27), 0.68)
 	var recipe: Array = KIND_DATA[kind].recipe
 	for index: int in range(recipe.size()):
-		var station_position := position + Vector2(47 + index * 29, 17)
-		_draw_station_icon(str(recipe[index]), station_position, _station_color(str(recipe[index])), 0.72)
-	_draw_station_icon("send", position + Vector2(99, 17), _station_color("send"), 0.58)
+		var station_position := position + Vector2(44 + index * 28, 27)
+		_draw_station_icon(str(recipe[index]), station_position, _station_color(str(recipe[index])), 0.68)
+	_draw_station_icon("send", position + Vector2(99, 27), _station_color("send"), 0.55)
+	for arrow_x: float in [28.0, 57.0, 85.0]:
+		draw_string(ThemeDB.fallback_font, position + Vector2(arrow_x, 30), "›", HORIZONTAL_ALIGNMENT_LEFT, 8, 9, Color("#a3aaa5"))
 	var amount := clampf(float(ticket.time_left) / float(ticket.max_time), 0.0, 1.0)
-	draw_rect(Rect2(position + Vector2(3, 33), Vector2(105, 3)), Color("#20272a"))
-	draw_rect(Rect2(position + Vector2(3, 33), Vector2(105 * amount, 3)), Color("#9fc85f") if amount > 0.32 else Color("#e56b84"))
+	draw_rect(Rect2(position + Vector2(3, 41), Vector2(105, 3)), Color("#20272a"))
+	draw_rect(Rect2(position + Vector2(3, 41), Vector2(105 * amount, 3)), Color("#9fc85f") if amount > 0.32 else Color("#e56b84"))
 
 
 func _draw_joystick() -> void:

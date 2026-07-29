@@ -7,6 +7,7 @@
 3. **Visible recipes:** every ticket shows a package shape/color, two workstation icons, and a draining time bar.
 4. **Short solo chaos:** a 100-second daily shift overlaps orders and periodically disables one workstation.
 5. **Mobile parity:** keyboard and fixed virtual joystick provide continuous movement; the large action button supports press-and-hold work.
+6. **Direct guidance:** one order is visibly active, and an arrow, numbered target ring, station label, objective banner, and action-button verb all identify the next step.
 
 ## Primary loop
 
