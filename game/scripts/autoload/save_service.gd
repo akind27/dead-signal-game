@@ -37,6 +37,12 @@ func default_profile() -> Dictionary:
 		"active_case": {},
 		"settings": DEFAULT_SETTINGS.duplicate(true),
 		"daily": {"last_seen_date": "", "practice_count": 0},
+		"signal_shift": {
+			"best_score": 0,
+			"daily_seed": 0,
+			"daily_best": 0,
+			"total_deliveries": 0,
+		},
 		"radio_fragments": [],
 		"reputation": 0,
 		"research_points": 0,

@@ -1,6 +1,10 @@
-# Dead Signal — playable vertical slice
+# Dead Signal: Signal Shift
 
-Dead Signal is an original, mobile-first paranormal deduction game. This repository contains:
+Dead Signal is an original, mobile-first single-player paranormal dispatch game. The primary mode is a short arcade shift built around continuous movement, carrying packages, processing them at icon-matched workstations, and dispatching them before their visual tickets expire.
+
+The earlier paranormal deduction vertical slice remains available from **Archive** on the main menu.
+
+This repository contains:
 
 - `game/`: the Godot 4 project and headless tests.
 - `public/game/`: the exported Web/PWA build generated from the Godot project.
@@ -27,16 +31,16 @@ Press **F6/F5**, or run:
 godot --path game
 ```
 
-The first screen is an explicit audio-unlock interaction. The game then opens at the agency headquarters.
+The first screen is an explicit audio-unlock interaction. The main menu then launches the daily Signal Shift or a slower practice shift.
 
 ## Controls
 
-- Mouse or touch: select, move, inspect, use tools.
-- `Esc`: close an overlay or return.
-- Arrow keys/WASD: optional investigation navigation.
-- `J`: open the investigation journal.
+- Arrow keys/WASD: continuous direct movement.
+- Mobile: drag the fixed lower-left virtual joystick.
+- `Space` or `E`: pick up, drop, work a station, or dispatch.
+- Mobile: press or hold the large `A` action button.
 
-The investigation uses generous zone-sized touch targets rather than pixel-perfect object taps.
+At a processing station, hold the action until the progress ring is complete.
 
 ## Tests
 
@@ -45,7 +49,7 @@ godot --headless --path game --script res://tests/test_runner.gd
 godot --headless --path game res://tests/view_smoke.tscn
 ```
 
-The runners validate 1,000 deterministic case seeds, save/backup/migration paths, payload-driven views, and a generated investigation mount. A non-zero exit code means a real failure. The seed run also writes an ignored local report to `game/test-reports/generator-seeds.csv`.
+The runners validate 1,000 deterministic archive-case seeds, save/backup/migration paths, payload-driven views, continuous shift movement, pickup, both processing steps, timed delivery, scoring, and the legacy investigation mount. A non-zero exit code means a real failure.
 
 To inspect a particular seed, start the game, enter the headquarters, select **Generator debug**, and submit the seed.
 

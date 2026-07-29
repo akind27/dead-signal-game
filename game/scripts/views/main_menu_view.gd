@@ -3,47 +3,47 @@ extends Control
 func _ready() -> void:
 	DeadSignalUI.background(self, "res://assets/placeholder/generated/dead_signal_key_art.png", Color(0.04, 0.055, 0.07, 0.38))
 	var left := VBoxContainer.new()
-	left.position = Vector2(34, 35)
-	left.size = Vector2(280, 300)
-	left.add_theme_constant_override("separation", 7)
+	left.position = Vector2(28, 18)
+	left.size = Vector2(292, 326)
+	left.add_theme_constant_override("separation", 6)
 	add_child(left)
 
-	var eyebrow := DeadSignalUI.label("BLACK FREQUENCY ARCHIVE • 04:13 UTC", 11, DeadSignalUI.CYAN)
+	var eyebrow := DeadSignalUI.label("ONE-PERSON PARANORMAL DISPATCH", 10, DeadSignalUI.CYAN)
 	left.add_child(eyebrow)
-	var title := DeadSignalUI.title("DEAD\nSIGNAL")
-	title.add_theme_font_size_override("font_size", 40)
+	var title := DeadSignalUI.title("SIGNAL\nSHIFT")
+	title.add_theme_font_size_override("font_size", 36)
 	left.add_child(title)
-	var subtitle := DeadSignalUI.label("A town remembers what the radio repeats.", 15, DeadSignalUI.PAPER)
-	subtitle.custom_minimum_size.y = 46
+	var subtitle := DeadSignalUI.label("MOVE • PROCESS • CONTAIN • SEND", 12, DeadSignalUI.PAPER)
+	subtitle.custom_minimum_size.y = 26
 	left.add_child(subtitle)
 
-	var continue_button := DeadSignalUI.button("CONTINUE AGENCY", func() -> void: SceneRouter.go("headquarters"), Vector2(230, 38))
-	left.add_child(continue_button)
-	var new_button := DeadSignalUI.button("NEW AGENCY", _confirm_new, Vector2(230, 38))
-	left.add_child(new_button)
+	var daily_button := DeadSignalUI.button("PLAY DAILY SHIFT", func() -> void:
+		SceneRouter.go("signal_shift", {"practice": false})
+	, Vector2(246, 42))
+	left.add_child(daily_button)
+	var practice_button := DeadSignalUI.button("CALM PRACTICE", func() -> void:
+		SceneRouter.go("signal_shift", {"practice": true})
+	, Vector2(246, 38))
+	left.add_child(practice_button)
 	var guide_button := DeadSignalUI.button("HOW TO PLAY", func() -> void:
 		SceneRouter.go("how_to_play", {"return_route": "main_menu"})
 	, Vector2(230, 38))
 	left.add_child(guide_button)
-	var settings_button := DeadSignalUI.button("SETTINGS", func() -> void: SceneRouter.go("settings", {"return_route": "main_menu"}), Vector2(230, 36))
-	left.add_child(settings_button)
+	var secondary := HBoxContainer.new()
+	secondary.add_theme_constant_override("separation", 6)
+	left.add_child(secondary)
+	secondary.add_child(DeadSignalUI.button("ARCHIVE", func() -> void: SceneRouter.go("headquarters"), Vector2(120, 36)))
+	secondary.add_child(DeadSignalUI.button("SETTINGS", func() -> void:
+		SceneRouter.go("settings", {"return_route": "main_menu"})
+	, Vector2(120, 36)))
 
-	var status := "OFFLINE • LOCAL SAVE" if GameState.is_offline else "WEB VERTICAL SLICE • LOCAL SAVE"
+	var shift_stats: Dictionary = GameState.profile.get("signal_shift", {})
+	var status := "BEST %04d  •  %s" % [
+		int(shift_stats.get("best_score", 0)),
+		"OFFLINE SAVE" if GameState.is_offline else "DAILY SHIFT",
+	]
 	var footer := DeadSignalUI.label(status, 10, DeadSignalUI.DANGER if GameState.is_offline else DeadSignalUI.MUTED)
 	footer.position = Vector2(420, 334)
 	footer.size = Vector2(205, 20)
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	add_child(footer)
-
-func _confirm_new() -> void:
-	var dialog := ConfirmationDialog.new()
-	dialog.title = "Start a new agency?"
-	dialog.dialog_text = "This replaces the current local profile. A backup of the previous valid save is kept."
-	dialog.ok_button_text = "START NEW"
-	dialog.cancel_button_text = "CANCEL"
-	dialog.confirmed.connect(func() -> void:
-		GameState.new_game()
-		SceneRouter.go("how_to_play", {"return_route": "headquarters", "first_time": true})
-	)
-	add_child(dialog)
-	dialog.popup_centered(Vector2i(410, 180))

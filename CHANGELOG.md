@@ -16,3 +16,7 @@
 - Added illustrated case cards and location-specific briefing backgrounds.
 - Fixed menu captions collapsing into one-character-wide vertical columns beside expanding controls.
 - Added a four-step How to Play screen, first-agency onboarding, and permanent help access from the main menu, headquarters, and field investigations.
+- Reframed the primary game as Signal Shift, an original one-player paranormal dispatch arcade loop inspired by task-chain coordination games.
+- Added continuous WASD/arrow movement, a mobile virtual joystick, one universal action button, package pickup/drop, hold-to-process workstations, timed visual tickets, combo scoring, dropped objects, and temporary signal-surge station failures.
+- Added a deterministic daily shift, a slower surge-free practice shift, saved best scores and deliveries, a low-text guide, quick pause guide, and end-of-shift star results.
+- Moved the earlier deduction flow behind an optional Archive entry instead of using it as the default game.

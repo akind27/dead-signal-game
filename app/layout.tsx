@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     template: "%s · Dead Signal",
   },
   description:
-    "An original mobile-web paranormal deduction game built in Godot.",
+    "An original single-player paranormal dispatch arcade game built in Godot for web and mobile.",
   icons: {
     icon: "/game/index.icon.png",
     apple: "/game/index.apple-touch-icon.png",
@@ -16,20 +16,20 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     title: "Dead Signal",
-    description: "A town remembers what the radio repeats.",
+    description: "One operator. One shift. Keep the signal moving.",
     images: [
       {
         url: "/og.png",
         width: 1200,
         height: 630,
-        alt: "Dead Signal — A Daily Paranormal Investigation",
+        alt: "Dead Signal: Signal Shift",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Dead Signal",
-    description: "A town remembers what the radio repeats.",
+    description: "One operator. One shift. Keep the signal moving.",
     images: ["/og.png"],
   },
 };

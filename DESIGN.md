@@ -1,16 +1,30 @@
-# Dead Signal design
+# Dead Signal: Signal Shift design
 
-## Locked vertical-slice pillars
+## Primary arcade pillars
 
-1. **Logical investigation:** truth is selected before the map and clues. The journal never invents the answer.
-2. **A town that remembers:** residents, artifacts, case outcomes, radio fragments, and one headquarters repair persist.
-3. **Short tension:** movement and tool use raise action-driven pressure; leaving early remains a valid outcome.
-4. **Authored-feeling generation:** seeded graphs combine constrained modules, validation, deterministic retries, and a safe fallback.
-5. **Mobile readability:** landscape, zone-sized targets, tap-to-move, large text, icon-plus-color evidence, and no hover dependency.
+1. **Physical before verbal:** the main loop is movement, pickup, processing, carrying, and delivery—not reading or menu deduction.
+2. **One universal action:** the same button picks up, drops, works a station, and dispatches.
+3. **Visible recipes:** every ticket shows a package shape/color, two workstation icons, and a draining time bar.
+4. **Short solo chaos:** a 100-second daily shift overlaps orders and periodically disables one workstation.
+5. **Mobile parity:** keyboard and fixed virtual joystick provide continuous movement; the large action button supports press-and-hold work.
 
-## Slice loop
+## Primary loop
 
-Audio unlock → headquarters → incident board → daily/practice case → three-tool loadout → generated investigation → journal diagnosis → case report → persistent headquarters.
+Pick matching package → carry to first ticket icon → hold action until processed → carry to second icon → hold → dispatch → build combo → manage the next overlapping ticket.
+
+## Concept
+
+The player is the only operator on the night shift at a paranormal dispatch depot. Three classes of unstable package arrive:
+
+- Echo tape: scan → tune → send.
+- Root specimen: scan → seal → send.
+- Borrowed relic: tune → seal → send.
+
+The normal shift is a seeded daily challenge. Calm Practice extends ticket and round timers and disables workstation surges.
+
+## Legacy archive
+
+The earlier headquarters → incident → deduction loop remains reachable as **Archive** from the main menu, but it is no longer the primary game.
 
 ## Content
 
@@ -28,11 +42,10 @@ The featured case derives from the UTC date through `SeedService`. Practice seed
 
 Players may leave voluntarily. The first wrong containment attempt escalates pressure and permits one recovery. A second wrong attempt or maximum pressure produces extraction. Evidence and journal knowledge remain.
 
-## Vertical-slice success criteria
+## Signal Shift success criteria
 
-- The player understands the objective from the in-game briefing.
-- A case can be solved from evidence rather than guessing.
-- All three anomaly signatures feel mechanically distinct.
-- A generated case can be restored from a save.
-- A previous case changes a resident response.
-- Practice remains enjoyable without a daily reward.
+- The player can move, pick up, process, and deliver using one action.
+- Ticket icons can be followed without opening instructions.
+- A complete package can be delivered in under 20 seconds.
+- Overlapping tickets create routing decisions without requiring a second character.
+- Practice teaches the loop without timeouts or station surges becoming punitive.

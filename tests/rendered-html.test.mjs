@@ -33,10 +33,13 @@ test("renders the Dead Signal launcher", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
-  assert.match(html, /<title>Dead Signal — Play the vertical slice<\/title>/i);
-  assert.match(html, /PLAY DEAD SIGNAL/);
+  assert.match(
+    html,
+    /<title>Dead Signal: Signal Shift — Play in your browser<\/title>/i,
+  );
+  assert.match(html, /START SIGNAL SHIFT/);
   assert.match(html, /\/game\/index\.html/);
-  assert.match(html, /A town remembers what the radio repeats\./);
+  assert.match(html, /One operator\. One shift\. Keep the signal moving\./);
   assert.match(html, /https:\/\/dead-signal-akind\.akind10\.chatgpt\.site\/og\.png/);
   assert.doesNotMatch(html, /dead-signal\.invalid/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);

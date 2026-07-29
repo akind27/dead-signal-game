@@ -2,11 +2,13 @@ extends Control
 
 var return_route := "main_menu"
 var first_time := false
+var practice := false
 
 
 func configure(payload: Dictionary) -> void:
 	return_route = str(payload.get("return_route", "main_menu"))
 	first_time = bool(payload.get("first_time", false))
+	practice = bool(payload.get("practice", false))
 
 
 func _ready() -> void:
@@ -22,7 +24,7 @@ func _ready() -> void:
 	var header_spacer := Control.new()
 	header_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(header_spacer)
-	header.add_child(DeadSignalUI.label("SOLVE THE CASE BEFORE SIGNAL 100", 10, DeadSignalUI.CYAN))
+	header.add_child(DeadSignalUI.label("FILL TICKETS BEFORE 00", 10, DeadSignalUI.CYAN))
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -32,23 +34,23 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	add_child(grid)
 	grid.add_child(_step_card(
-		"1", "CHOOSE AN INCIDENT",
-		"At headquarters, tap the glowing incident board. Pick Today's Frequency for the daily case or Practice for another case.",
+		"1", "MOVE",
+		"Use WASD or arrow keys. On mobile, drag the round joystick at the lower left.",
 		DeadSignalUI.AMBER
 	))
 	grid.add_child(_step_card(
-		"2", "PACK THREE TOOLS",
-		"Choose three instruments. Each detects different evidence. The Signal Meter, Recorder, and Camera are a reliable first loadout.",
+		"2", "PICK A PACKAGE",
+		"Match a ticket's color. Walk to that colored intake bin and press A, Space, or E.",
 		DeadSignalUI.CYAN
 	))
 	grid.add_child(_step_card(
-		"3", "MOVE, SELECT, SCAN",
-		"Tap glowing locations to walk. Select a tool at the bottom, then tap a trace or SCAN. Every move and scan raises Signal Pressure.",
+		"3", "FOLLOW THE ICONS",
+		"Tickets read left to right. Carry the package to each matching station and hold the action button until its ring fills.",
 		DeadSignalUI.GREEN
 	))
 	grid.add_child(_step_card(
-		"4", "DIAGNOSE & CONTAIN",
-		"Open the Journal. Match the anomaly, its anchor, and the containment protocol from your evidence. Finish containment before Signal reaches 100.",
+		"4", "SEND & COMBO",
+		"Take the finished package to the green dispatch station. Fast consecutive deliveries increase the score combo.",
 		DeadSignalUI.DANGER
 	))
 
@@ -58,11 +60,11 @@ func _ready() -> void:
 	footer.add_theme_constant_override("separation", 10)
 	add_child(footer)
 	footer.add_child(DeadSignalUI.wrapped_label(
-		"Daily cases build reputation, research, artifacts, resident trust, and radio fragments.",
+		"ONE BUTTON: pick up • hold to work • drop • send",
 		10,
 		DeadSignalUI.MUTED
 	))
-	var action_text := "GO TO HEADQUARTERS →" if first_time else "BACK TO GAME →"
+	var action_text := "START SHIFT →" if first_time else "BACK →"
 	footer.add_child(DeadSignalUI.button(action_text, _return_to_game, Vector2(188, 40)))
 
 
@@ -90,4 +92,4 @@ func _step_card(number: String, heading: String, body: String, accent: Color) ->
 
 
 func _return_to_game() -> void:
-	SceneRouter.go(return_route)
+	SceneRouter.go(return_route, {"practice": practice} if return_route == "signal_shift" else {})

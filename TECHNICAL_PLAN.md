@@ -15,6 +15,7 @@
 - `SaveService`: schema validation, primary/backup writes, migration hooks.
 - Views: presentation and user interaction.
 - `LocationCanvas`: visual assembly and grid-aware navigation.
+- `SignalShiftCanvas`: direct movement, collision, virtual joystick, universal action, order queue, workstation processing, surge hazards, scoring, and compact custom-drawn HUD.
 
 ## Generation
 
@@ -37,3 +38,7 @@ The official Godot 4.6.3 WebAssembly runtime is 37.7 MB, above Sites' 25 MiB sin
 ## Deferred backend
 
 The slice uses a local UTC seed provider behind the same interface intended for a future signed server seed. Competitive rewards, leaderboards, and device-clock trust are intentionally absent.
+
+## Signal Shift runtime
+
+The primary arcade round is deterministic from the UTC daily seed. Package tickets use three icon-defined recipes. Keyboard and touch vectors feed the same continuous movement path; the mobile action button and keyboard action feed the same pickup/hold/drop/deliver state machine. Practice uses a profile-derived seed, longer timers, and no station surges.

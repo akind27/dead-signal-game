@@ -26,6 +26,8 @@ func _show_route(route: String, payload: Dictionary) -> void:
 			view_script = preload("res://scripts/views/audio_unlock_view.gd")
 		"main_menu":
 			view_script = preload("res://scripts/views/main_menu_view.gd")
+		"signal_shift":
+			view_script = preload("res://scripts/views/signal_shift_view.gd")
 		"headquarters":
 			view_script = preload("res://scripts/views/headquarters_view.gd")
 		"incident_board":

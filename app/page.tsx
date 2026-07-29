@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Dead Signal — Play the vertical slice",
+    absolute: "Dead Signal: Signal Shift — Play in your browser",
   },
   description:
-    "Investigate a town that remembers. Play the original paranormal deduction game in your browser or install it to your home screen.",
+    "Race through a paranormal dispatch shift in this original single-player arcade game for web and mobile.",
 };
 
 export default function Home() {
@@ -21,14 +21,14 @@ export default function Home() {
           <br />
           SIGNAL
         </h1>
-        <p className="tagline">A town remembers what the radio repeats.</p>
+        <p className="tagline">One operator. One shift. Keep the signal moving.</p>
         <p className="description">
-          Investigate a new seeded incident, document logical evidence, and
-          contain the signal before it learns your voice.
+          Grab unstable packages, work the icon-matched stations, and dispatch
+          every signal before its ticket expires.
         </p>
 
         <a className="play-button" href="/game/index.html">
-          <span>PLAY DEAD SIGNAL</span>
+          <span>START SIGNAL SHIFT</span>
           <span aria-hidden="true">→</span>
         </a>
 
