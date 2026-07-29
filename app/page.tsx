@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: {
@@ -28,10 +27,10 @@ export default function Home() {
           contain the signal before it learns your voice.
         </p>
 
-        <Link className="play-button" href="/game/index.html">
+        <a className="play-button" href="/game/index.html">
           <span>PLAY DEAD SIGNAL</span>
           <span aria-hidden="true">→</span>
-        </Link>
+        </a>
 
         <details className="install-note">
           <summary>Install on your phone</summary>
