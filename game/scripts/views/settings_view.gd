@@ -25,7 +25,7 @@ func _ready() -> void:
 	column.add_child(_toggle("REDUCED FLASHING", "reduced_flashing"))
 	column.add_child(_toggle("REDUCED SCREEN SHAKE", "reduced_shake"))
 	column.add_child(_toggle("HIGH-CONTRAST MARKERS", "high_contrast_markers"))
-	column.add_child(DeadSignalUI.label("Icons accompany evidence colors. Vibration is disabled by default and never required.", 10, DeadSignalUI.MUTED))
+	column.add_child(DeadSignalUI.wrapped_label("Icons accompany evidence colors. Vibration is disabled by default and never required.", 10, DeadSignalUI.MUTED))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
@@ -36,8 +36,11 @@ func _ready() -> void:
 
 func _slider_row(caption: String, value: float, callback: Callable) -> Control:
 	var row := HBoxContainer.new()
-	row.add_child(DeadSignalUI.label(caption, 11, DeadSignalUI.PAPER))
+	var caption_label := DeadSignalUI.label(caption, 11, DeadSignalUI.PAPER)
+	caption_label.custom_minimum_size.x = 132
+	row.add_child(caption_label)
 	var slider := HSlider.new()
+	slider.custom_minimum_size.x = 250
 	slider.min_value = 0.5 if caption == "TEXT SIZE" else 0.0
 	slider.max_value = 1.5 if caption == "TEXT SIZE" else 1.0
 	slider.step = 0.05

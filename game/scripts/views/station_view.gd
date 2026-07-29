@@ -31,7 +31,7 @@ func _ready() -> void:
 func _build_radio(column: VBoxContainer) -> void:
 	column.add_child(DeadSignalUI.title("RADIO DESK"))
 	var repaired := bool(GameState.profile.headquarters.radio_repaired)
-	column.add_child(DeadSignalUI.label(
+	column.add_child(DeadSignalUI.wrapped_label(
 		"REPAIRED • stable waveform display online" if repaired else "UNREPAIRED • complete two cases to rebuild the receiver",
 		11,
 		DeadSignalUI.CYAN if repaired else DeadSignalUI.MUTED
@@ -41,7 +41,7 @@ func _build_radio(column: VBoxContainer) -> void:
 		var text := "▰ Fragment %d recovered" % (index + 1) if index < GameState.profile.radio_fragments.size() else "▱ No coherent signal"
 		column.add_child(DeadSignalUI.label(text, 12, DeadSignalUI.PAPER if index < GameState.profile.radio_fragments.size() else DeadSignalUI.MUTED))
 	if GameState.profile.radio_fragments.size() >= 3:
-		column.add_child(DeadSignalUI.label("TEASER: All three fragments contain the same hidden fourth voice.", 12, DeadSignalUI.DANGER))
+		column.add_child(DeadSignalUI.wrapped_label("TEASER: All three fragments contain the same hidden fourth voice.", 12, DeadSignalUI.DANGER))
 
 func _build_artifacts(column: VBoxContainer) -> void:
 	column.add_child(DeadSignalUI.title("ARTIFACT SHELF"))
@@ -57,7 +57,7 @@ func _build_artifacts(column: VBoxContainer) -> void:
 		slot.add_child(row)
 		row.add_child(DeadSignalUI.texture_icon(artifact.icon, Vector2(38, 38)))
 		var found: bool = GameState.profile.artifacts.has(artifact.id)
-		var copy := DeadSignalUI.label(
+		var copy := DeadSignalUI.wrapped_label(
 			"%s\n%s" % [artifact.name if found else "Empty position", artifact.description if found else "Recovered artifacts appear here."],
 			9,
 			DeadSignalUI.PAPER if found else DeadSignalUI.MUTED
@@ -76,6 +76,6 @@ func _build_town(column: VBoxContainer) -> void:
 		var resident: Dictionary = ContentDatabase.RESIDENTS[resident_id]
 		var state: Dictionary = GameState.profile.residents[resident_id]
 		var memory := str(state.memory)
-		column.add_child(DeadSignalUI.label("%s • TRUST %d\n%s" % [
+		column.add_child(DeadSignalUI.wrapped_label("%s • TRUST %d\n%s" % [
 			resident.name, int(state.trust), memory if not memory.is_empty() else state.current_concern
 		], 10, DeadSignalUI.MUTED))

@@ -78,7 +78,13 @@ static func label(text: String, size: int = 14, color: Color = PAPER) -> Label:
 	var scale := float(SettingsService.get_value("text_scale", 1.0))
 	node.add_theme_font_size_override("font_size", maxi(8, roundi(size * scale)))
 	node.add_theme_color_override("font_color", color)
+	node.autowrap_mode = TextServer.AUTOWRAP_OFF
+	return node
+
+static func wrapped_label(text: String, size: int = 14, color: Color = PAPER) -> Label:
+	var node := label(text, size, color)
 	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return node
 
 static func title(text: String) -> Label:

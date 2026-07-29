@@ -16,7 +16,7 @@ func _ready() -> void:
 	title.position = Vector2(22, 14)
 	title.size = Vector2(400, 40)
 	add_child(title)
-	var instruction := DeadSignalUI.label("Choose exactly three tools. Every case preserves at least two fair evidence routes.", 12, DeadSignalUI.MUTED)
+	var instruction := DeadSignalUI.wrapped_label("Choose exactly three tools. Every case preserves at least two fair evidence routes.", 12, DeadSignalUI.MUTED)
 	instruction.position = Vector2(24, 49)
 	instruction.size = Vector2(580, 34)
 	add_child(instruction)
@@ -61,7 +61,7 @@ func _tool_card(tool: Dictionary) -> Control:
 	var copy := VBoxContainer.new()
 	copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	copy.add_child(DeadSignalUI.label(tool.name, 14, DeadSignalUI.PAPER))
-	var description := DeadSignalUI.label(tool.description, 10, DeadSignalUI.MUTED)
+	var description := DeadSignalUI.wrapped_label(tool.description, 10, DeadSignalUI.MUTED)
 	description.custom_minimum_size = Vector2(215, 34)
 	copy.add_child(description)
 	row.add_child(copy)

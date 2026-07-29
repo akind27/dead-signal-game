@@ -44,6 +44,8 @@ func _show_route(route: String, payload: Dictionary) -> void:
 			view_script = preload("res://scripts/views/workbench_view.gd")
 		"settings":
 			view_script = preload("res://scripts/views/settings_view.gd")
+		"how_to_play":
+			view_script = preload("res://scripts/views/how_to_play_view.gd")
 		"station":
 			view_script = preload("res://scripts/views/station_view.gd")
 		"generator_debug":

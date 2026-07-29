@@ -14,3 +14,5 @@
 - Replaced the block-based field prototype with four original, detailed oblique pixel-art environments and an illustrated investigator sprite.
 - Made headquarters stations, procedural routes, evidence traces, anchors, and tools direct visual interaction targets with minimal HUD text.
 - Added illustrated case cards and location-specific briefing backgrounds.
+- Fixed menu captions collapsing into one-character-wide vertical columns beside expanding controls.
+- Added a four-step How to Play screen, first-agency onboarding, and permanent help access from the main menu, headquarters, and field investigations.

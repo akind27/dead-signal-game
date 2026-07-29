@@ -11,7 +11,7 @@ func _ready() -> void:
 	panel.add_child(column)
 	column.add_child(DeadSignalUI.title("EQUIPMENT WORKBENCH"))
 	column.add_child(DeadSignalUI.label("SIGNAL METER • ONE SLICE UPGRADE", 11, DeadSignalUI.CYAN))
-	column.add_child(DeadSignalUI.label("Choose one circuit modification. The decision is persistent and changes investigation behavior.", 12, DeadSignalUI.MUTED))
+	column.add_child(DeadSignalUI.wrapped_label("Choose one circuit modification. The decision is persistent and changes investigation behavior.", 12, DeadSignalUI.MUTED))
 	var current := str(GameState.profile.equipment.signal_meter_upgrade)
 	if current == "none":
 		column.add_child(DeadSignalUI.button("QUIET CIRCUIT\nSignal Meter pressure cost −3", _choose.bind("quiet_circuit"), Vector2(0, 60)))

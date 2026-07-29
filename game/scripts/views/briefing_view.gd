@@ -21,7 +21,7 @@ func _ready() -> void:
 	column.add_child(DeadSignalUI.label("◉ %s  •  ☎ %s  •  △ %s" % [
 		case_data.district, case_data.resident_name, str(case_data.complexity).to_upper()
 	], 11, DeadSignalUI.AMBER))
-	var briefing := DeadSignalUI.label(case_data.briefing, 13, DeadSignalUI.PAPER)
+	var briefing := DeadSignalUI.wrapped_label(case_data.briefing, 13, DeadSignalUI.PAPER)
 	briefing.custom_minimum_size.y = 42
 	column.add_child(briefing)
 	var row := HBoxContainer.new()

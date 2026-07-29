@@ -32,17 +32,17 @@ func _ready() -> void:
 
 	var observations: Array = report.get("observations", [])
 	var evidence_line := "%d observations documented. Signal pressure ended at %d." % [observations.size(), int(report.pressure)]
-	column.add_child(DeadSignalUI.label(evidence_line, 11, DeadSignalUI.MUTED))
+	column.add_child(DeadSignalUI.wrapped_label(evidence_line, 11, DeadSignalUI.MUTED))
 
 	var reward := "AGENCY +%d   RESEARCH +%d" % [int(report.reputation), int(report.research)]
 	if not str(report.artifact_name).is_empty():
 		reward += "   ARTIFACT: %s" % str(report.artifact_name).to_upper()
-	column.add_child(DeadSignalUI.label(reward, 11, DeadSignalUI.AMBER))
-	column.add_child(DeadSignalUI.label(report.resident_memory, 11, DeadSignalUI.CYAN))
+	column.add_child(DeadSignalUI.wrapped_label(reward, 11, DeadSignalUI.AMBER))
+	column.add_child(DeadSignalUI.wrapped_label(report.resident_memory, 11, DeadSignalUI.CYAN))
 
 	if GameState.profile.radio_fragments.size() >= 3:
 		var teaser := DeadSignalUI.panel()
-		var teaser_copy := DeadSignalUI.label("BLACK FREQUENCY\nAll three fragments overlap at 04:13. A fourth voice is underneath them.", 11, DeadSignalUI.DANGER)
+		var teaser_copy := DeadSignalUI.wrapped_label("BLACK FREQUENCY\nAll three fragments overlap at 04:13. A fourth voice is underneath them.", 11, DeadSignalUI.DANGER)
 		teaser.add_child(teaser_copy)
 		column.add_child(teaser)
 

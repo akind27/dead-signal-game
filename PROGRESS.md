@@ -18,6 +18,7 @@
 - [x] Phase 6 — cohesive placeholder pixel art, restrained audio, feedback, accessibility options
 - [x] Phase 7 — successful single-threaded Web/PWA export, manifest, icons, offline shell
 - [x] Phase 7.1 — production visual overhaul with illustrated headquarters, three field locations, character art, and direct world interaction
+- [x] Phase 7.2 — horizontal menu-layout regression fix and in-game player guide
 - [ ] Phase 8 — automated and desktop Web checks complete; physical-device matrix remains untested
 
 The unchecked final phase is an explicit hardware-validation limitation, not an unfinished gameplay system.

@@ -35,6 +35,17 @@ func _ready() -> void:
 		"settings"
 	)
 	_expect(str(mounted_view.return_route) == "headquarters", "settings preserves its return route")
+	_expect(_label_width("MASTER VOLUME") >= 120.0, "settings captions keep a readable horizontal width")
+	_expect(_label_width("TEXT SIZE") >= 120.0, "text-size caption does not wrap vertically")
+
+	await _mount_payload_view(
+		preload("res://scripts/views/how_to_play_view.gd"),
+		{"return_route": "headquarters", "first_time": true},
+		"how-to-play"
+	)
+	_expect(bool(mounted_view.first_time), "first-time guide receives its launch context")
+	_expect(_label_width("CHOOSE AN INCIDENT") >= 100.0, "guide headings remain horizontal")
+	_expect(_label_width("PACK THREE TOOLS") >= 100.0, "guide cards have readable copy width")
 
 	GameState.begin_case(case_data, ["signal_meter", "recorder", "camera"])
 	await _mount_payload_view(preload("res://scripts/views/investigation_view.gd"), {}, "investigation")
@@ -71,3 +82,10 @@ func _mount_payload_view(script: Script, payload: Dictionary, label: String) -> 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+func _label_width(text: String) -> float:
+	for node: Node in mounted_view.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.text == text:
+			return label.size.x
+	return 0.0

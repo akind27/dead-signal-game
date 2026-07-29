@@ -76,6 +76,9 @@ func _build_header() -> void:
 	objective_label = DeadSignalUI.label("◇ 0  •  ANCHOR HIDDEN", 10, DeadSignalUI.PAPER)
 	objective_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(objective_label)
+	row.add_child(DeadSignalUI.button("?", func() -> void:
+		SceneRouter.go("how_to_play", {"return_route": "investigation"})
+	, Vector2(34, 30)))
 	row.add_child(DeadSignalUI.button("▤", _open_journal, Vector2(38, 30)))
 	row.add_child(DeadSignalUI.button("Ⅱ", _open_pause, Vector2(38, 30)))
 
@@ -131,7 +134,7 @@ func _build_toolbar() -> void:
 	toast_style.content_margin_right = 8
 	toast.add_theme_stylebox_override("panel", toast_style)
 	add_child(toast)
-	status_label = DeadSignalUI.label("Tap a glowing trace to investigate.", 10, DeadSignalUI.PAPER)
+	status_label = DeadSignalUI.label("Select a tool • tap a glowing location • scan its trace.", 10, DeadSignalUI.PAPER)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_child(status_label)
 
@@ -268,7 +271,7 @@ func _build_journal_overlay() -> Control:
 			var prefix: String = "POSSIBLE DECOY" if bool(observation.is_decoy) else observation.category_name.to_upper()
 			lines.append("• %s — %s" % [prefix, observation.text])
 		evidence_copy = "\n".join(lines)
-	var evidence_label := DeadSignalUI.label(evidence_copy, 11, DeadSignalUI.PAPER)
+	var evidence_label := DeadSignalUI.wrapped_label(evidence_copy, 11, DeadSignalUI.PAPER)
 	evidence_label.custom_minimum_size.y = 74
 	column.add_child(evidence_label)
 
@@ -369,8 +372,8 @@ func _start_containment() -> void:
 	column.add_child(DeadSignalUI.title("CONTAINMENT WINDOW"))
 
 	var challenge := _containment_challenge(str(case_data.anomaly_id))
-	column.add_child(DeadSignalUI.label(str(challenge.instruction), 12, DeadSignalUI.PAPER))
-	var clue := DeadSignalUI.label(str(challenge.clue), 11, DeadSignalUI.CYAN)
+	column.add_child(DeadSignalUI.wrapped_label(str(challenge.instruction), 12, DeadSignalUI.PAPER))
+	var clue := DeadSignalUI.wrapped_label(str(challenge.clue), 11, DeadSignalUI.CYAN)
 	clue.custom_minimum_size.y = 38
 	column.add_child(clue)
 	var progress_label := DeadSignalUI.label("SEQUENCE 0 / %d" % challenge.expected.size(), 10, DeadSignalUI.AMBER)

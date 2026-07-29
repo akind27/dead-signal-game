@@ -39,12 +39,16 @@ func _ready() -> void:
 	header_row.add_child(DeadSignalUI.label("◈ %d/3" % GameState.profile.radio_fragments.size(), 11, DeadSignalUI.MUTED))
 	if GameState.is_offline:
 		header_row.add_child(DeadSignalUI.label("OFFLINE", 10, DeadSignalUI.DANGER))
+	var guide := DeadSignalUI.button("?", func() -> void:
+		SceneRouter.go("how_to_play", {"return_route": "headquarters"})
+	, Vector2(34, 30))
+	header_row.add_child(guide)
 	var settings := DeadSignalUI.button("⚙", func() -> void: SceneRouter.go("settings", {"return_route": "headquarters"}), Vector2(34, 30))
 	header_row.add_child(settings)
 
-	var hint := DeadSignalUI.label("TAP A GLOWING STATION", 10, DeadSignalUI.PAPER)
-	hint.position = Vector2(224, 332)
-	hint.size = Vector2(192, 20)
+	var hint := DeadSignalUI.label("START: TAP THE INCIDENT BOARD • ? FOR GUIDE", 10, DeadSignalUI.PAPER)
+	hint.position = Vector2(168, 332)
+	hint.size = Vector2(304, 20)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_shadow_color", Color("#071014"))
 	hint.add_theme_constant_override("shadow_offset_x", 1)
