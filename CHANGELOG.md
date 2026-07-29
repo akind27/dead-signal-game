@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 — vertical-slice development
+
+- Established product scope, technical architecture, art rules, test plan, and honest mobile validation matrix.
+- Built the complete headquarters → incident → loadout → investigation → diagnosis → containment → report loop.
+- Added three locations, three anomalies with distinct containment interactions, three residents, four tools, decoys, artifacts, radio fragments, and one persistent equipment upgrade.
+- Added a deterministic UTC daily case, unlimited deterministic practice cases, graph validation, retry/fallback logic, and seed debugger.
+- Added versioned local saves, last-known-good backup recovery, migration hooks, active-case/loadout restoration, offline status, and storage warnings.
+- Added original generated key art, procedural placeholder icons/modules, PWA artwork, field-equipment UI, and restrained generated audio.
+- Exported a single-threaded Godot 4.6.3 Web/PWA build with standalone landscape manifest, service worker, offline page, and safe-area metadata.
+- Added 1,000-seed, save, migration, and UI view smoke tests plus a production launcher build.

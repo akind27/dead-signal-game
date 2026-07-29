@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --ink: #11151b;
+  --paper: #e5ddc3;
+  --muted: #94a09a;
+  --cyan: #5fd6ca;
+  --amber: #e8a84c;
+  --panel: rgba(12, 17, 21, 0.83);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--ink);
+}
+
+body {
+  color: var(--paper);
+  font-family:
+    ui-monospace, "SFMono-Regular", "Cascadia Code", "Liberation Mono",
+    monospace;
+}
+
+.launch-shell {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  background: #11151b;
+}
+
+.launch-art,
+.launch-vignette {
+  position: absolute;
+  inset: 0;
+}
+
+.launch-art {
+  z-index: -3;
+  background: url("/dead-signal-key-art.png") 63% 50% / cover no-repeat;
+  image-rendering: pixelated;
+}
+
+.launch-vignette {
+  z-index: -2;
+  background:
+    linear-gradient(90deg, rgba(7, 10, 13, 0.97) 0%, rgba(7, 10, 13, 0.86) 29%, rgba(7, 10, 13, 0.23) 62%, rgba(7, 10, 13, 0.4) 100%),
+    linear-gradient(0deg, rgba(7, 10, 13, 0.72), transparent 40%);
+}
+
+.launch-copy {
+  display: flex;
+  width: min(34rem, calc(100vw - 2.5rem));
+  min-height: 100svh;
+  padding: max(2rem, env(safe-area-inset-top)) 0
+    max(2.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  justify-content: center;
+  flex-direction: column;
+}
+
+.frequency,
+.build-note {
+  color: var(--cyan);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+h1 {
+  margin: 0.2rem 0 0;
+  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-size: clamp(4.8rem, 14vw, 9.5rem);
+  font-weight: 900;
+  line-height: 0.76;
+  letter-spacing: -0.045em;
+  text-shadow: 0.06em 0.06em 0 #090c10;
+}
+
+.tagline {
+  margin: 1.65rem 0 0;
+  color: var(--amber);
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  font-weight: 700;
+}
+
+.description {
+  max-width: 31rem;
+  margin: 0.75rem 0 1.5rem;
+  color: #c7c2b0;
+  font-family: system-ui, sans-serif;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.play-button {
+  display: flex;
+  width: min(100%, 22rem);
+  min-height: 3.5rem;
+  padding: 0.9rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  border: 2px solid var(--cyan);
+  background: rgba(12, 22, 24, 0.92);
+  box-shadow: 6px 6px 0 #080b0d;
+  color: var(--paper);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition:
+    translate 120ms ease,
+    box-shadow 120ms ease,
+    background 120ms ease;
+}
+
+.play-button:hover,
+.play-button:focus-visible {
+  background: #183336;
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+.play-button:active {
+  translate: 4px 4px;
+  box-shadow: 2px 2px 0 #080b0d;
+}
+
+.install-note {
+  width: min(100%, 28rem);
+  margin-top: 1rem;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  font-size: 0.78rem;
+}
+
+.install-note summary {
+  min-height: 2.75rem;
+  padding: 0.8rem 0;
+  cursor: pointer;
+  color: #d1cab5;
+}
+
+.install-note p {
+  margin: 0;
+  padding: 0.75rem;
+  border-left: 2px solid #506067;
+  background: var(--panel);
+  line-height: 1.5;
+}
+
+.build-note {
+  position: absolute;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 1.3rem;
+  color: #8d9994;
+  font-size: 0.58rem;
+}
+
+@media (max-width: 700px) {
+  .launch-art {
+    background-position: 72% 50%;
+  }
+
+  .launch-vignette {
+    background:
+      linear-gradient(90deg, rgba(7, 10, 13, 0.94), rgba(7, 10, 13, 0.52)),
+      linear-gradient(0deg, rgba(7, 10, 13, 0.86), transparent 52%);
+  }
+
+  .launch-copy {
+    width: min(28rem, calc(100vw - 1.5rem));
+    padding-left: max(1rem, env(safe-area-inset-left));
+  }
+
+  .build-note {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 700px) {
+  .launch-copy {
+    justify-content: flex-end;
+  }
+
+  h1 {
+    font-size: clamp(4.5rem, 24vw, 7rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

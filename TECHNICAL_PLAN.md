@@ -1,0 +1,37 @@
+# Technical plan
+
+## Verified environment
+
+- Godot: `4.6.3.stable.official.7d41c59c4`
+- Node: `22.22.2`
+- Renderer: Godot Compatibility
+- Web: single-threaded WebAssembly/WebGL 2 export
+
+## Separation
+
+- `ContentDatabase`: authored definitions only.
+- `CaseGenerator`: deterministic pure-data truth, graph, clues, validation, retries, fallback.
+- `GameState`: runtime and persistent profile state.
+- `SaveService`: schema validation, primary/backup writes, migration hooks.
+- Views: presentation and user interaction.
+- `LocationCanvas`: visual assembly and grid-aware navigation.
+
+## Generation
+
+1. Hash seed and select truth.
+2. Build a connected 4×3 zone graph with 6–9 meaningful nodes.
+3. Select location-compatible authored module tags.
+4. Place the anchor and signature evidence.
+5. Add one fair decoy and pressure events.
+6. Validate reachability, loadout alternatives, uniqueness, budget, and overlap.
+7. Retry deterministic sub-seeds; use a known-safe authored fallback after the cap.
+
+The headless test runner does not instantiate graphical scenes.
+
+## Web/PWA
+
+Godot produces the actual game PWA under `/game/`. The root Sites application is only a lightweight launch surface and host. The Godot manifest owns the installed-game start URL and offline cache.
+
+## Deferred backend
+
+The slice uses a local UTC seed provider behind the same interface intended for a future signed server seed. Competitive rewards, leaderboards, and device-clock trust are intentionally absent.
