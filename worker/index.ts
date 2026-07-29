@@ -38,11 +38,13 @@ async function streamGodotWasm(request: Request, assets: Fetcher): Promise<Respo
     (total, response) => total + Number(response.headers.get("content-length") ?? 0),
     0,
   );
-  const headers = {
+  const headers = new Headers({
     "content-type": "application/wasm",
-    "content-length": String(contentLength),
     "cache-control": "public, max-age=0, must-revalidate",
-  };
+  });
+  if (contentLength > 0) {
+    headers.set("content-length", String(contentLength));
+  }
   if (request.method === "HEAD") {
     return new Response(null, { headers });
   }
@@ -80,7 +82,7 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname === "/game/index.wasm") {
+    if (url.pathname === "/game/index.wasm" && env?.ASSETS) {
       return streamGodotWasm(request, env.ASSETS);
     }
 

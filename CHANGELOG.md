@@ -9,4 +9,5 @@
 - Added versioned local saves, last-known-good backup recovery, migration hooks, active-case/loadout restoration, offline status, and storage warnings.
 - Added original generated key art, procedural placeholder icons/modules, PWA artwork, field-equipment UI, and restrained generated audio.
 - Exported a single-threaded Godot 4.6.3 Web/PWA build with standalone landscape manifest, service worker, offline page, and safe-area metadata.
+- Added lossless production streaming for the official Godot runtime to satisfy the host's per-asset ceiling.
 - Added 1,000-seed, save, migration, and UI view smoke tests plus a production launcher build.

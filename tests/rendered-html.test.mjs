@@ -37,6 +37,8 @@ test("renders the Dead Signal launcher", async () => {
   assert.match(html, /PLAY DEAD SIGNAL/);
   assert.match(html, /\/game\/index\.html/);
   assert.match(html, /A town remembers what the radio repeats\./);
+  assert.match(html, /https:\/\/dead-signal-akind\.akind10\.chatgpt\.site\/og\.png/);
+  assert.doesNotMatch(html, /dead-signal\.invalid/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
 

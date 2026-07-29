@@ -109,4 +109,6 @@ The root web project packages the exported game for production hosting. Build it
 npm run build
 ```
 
+Production: [play Dead Signal](https://dead-signal-akind.akind10.chatgpt.site)
+
 See `TECHNICAL_PLAN.md`, `TEST_PLAN.md`, `PERFORMANCE_REPORT.md`, and `KNOWN_ISSUES.md` for verified status and limitations.

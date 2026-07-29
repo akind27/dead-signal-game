@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dead-signal.invalid"),
+  metadataBase: new URL("https://dead-signal-akind.akind10.chatgpt.site"),
   title: {
     default: "Dead Signal",
     template: "%s · Dead Signal",

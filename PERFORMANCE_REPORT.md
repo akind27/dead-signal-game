@@ -4,7 +4,7 @@ Measurements are added only after the relevant build runs.
 
 | Measurement | Result | Status |
 |---|---:|---|
-| Headless 1,000-seed deterministic test | 244.16 ms aggregate | Measured on development Mac |
+| Headless 1,000-seed deterministic test | 244–754 ms across repeated runs | Measured on development Mac |
 | Raw exported Web/PWA files | 40.22 MB | Measured |
 | Gzip-compressed Web/PWA archive | 11.60 MB | Measured |
 | WebAssembly payload | 37.70 MB raw / 9.44 MB gzip | Measured |
