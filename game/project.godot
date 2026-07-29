@@ -1,24 +1,14 @@
 ; Engine configuration file.
-; Dead Signal vertical slice.
+; Midnight Diner Rush — original single-player kitchen arcade game.
 
 config_version=5
 
 [application]
 
-config/name="Dead Signal"
-config/description="A single-player paranormal dispatch arcade game."
+config/name="Midnight Diner Rush"
+config/description="A fast single-player pixel-art kitchen game for web and mobile."
 run/main_scene="res://scenes/main.tscn"
-config/icon="res://assets/placeholder/pwa/icon-512.png"
-
-[autoload]
-
-ContentDatabase="*res://scripts/autoload/content_database.gd"
-SeedService="*res://scripts/autoload/seed_service.gd"
-SettingsService="*res://scripts/autoload/settings_service.gd"
-SaveService="*res://scripts/autoload/save_service.gd"
-GameState="*res://scripts/autoload/game_state.gd"
-SceneRouter="*res://scripts/autoload/scene_router.gd"
-AudioService="*res://scripts/autoload/audio_service.gd"
+config/icon="res://assets/pwa/icon-512.png"
 
 [display]
 
@@ -46,26 +36,26 @@ driver/enable_input=false
 [input]
 
 move_up={
-"deadzone": 0.5,
+"deadzone": 0.25,
 "events": [Object(InputEventKey,"physical_keycode":87), Object(InputEventKey,"physical_keycode":4194320)]
 }
 move_down={
-"deadzone": 0.5,
+"deadzone": 0.25,
 "events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322)]
 }
 move_left={
-"deadzone": 0.5,
+"deadzone": 0.25,
 "events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319)]
 }
 move_right={
-"deadzone": 0.5,
+"deadzone": 0.25,
 "events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventKey,"physical_keycode":4194321)]
-}
-open_journal={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":74)]
 }
 interact={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventKey,"physical_keycode":32)]
+}
+dash={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194325), Object(InputEventKey,"physical_keycode":81)]
 }

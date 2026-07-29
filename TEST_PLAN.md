@@ -1,39 +1,14 @@
 # Test plan
 
-## Automated
+Automated Godot tests verify:
 
-`game/tests/test_runner.gd` validates:
+- the first guided order and round timer;
+- tomato/lettuce pickup, chopping, plating and salad completion;
+- correct delivery, scoring and dirty-dish return;
+- washing a dirty plate;
+- cooking and burning fish;
+- gameplay view initialization at the target viewport.
 
-- 1,000 deterministic seeds;
-- graph and mandatory-zone reachability;
-- unique evidence signature;
-- valid anchor and containment;
-- any allowed three-tool loadout retaining a solution path;
-- action budget;
-- deterministic regeneration;
-- retry/fallback reporting;
-- new save, save/load, missing optional fields, migration hook, corrupt primary with valid backup, settings, and active-case restoration.
+The web build verifies the rendered launcher, game entrypoint, exact WASM reconstruction and streamed WASM content type.
 
-Each run writes `game/test-reports/generator-seeds.csv` with all 1,000 seeds, generation time, retry count, failure category, and result. The report is generated locally and intentionally ignored by Git.
-
-`game/tests/view_smoke.tscn` mounts payload-driven UI views and a generated investigation with project autoloads enabled:
-
-```sh
-godot --headless --path game res://tests/view_smoke.tscn
-```
-
-## Manual desktop
-
-- Chrome, Firefox, Safari where available.
-- Mouse, keyboard, resizing, refresh, offline reload, cached reload.
-- Console errors and failed asset requests.
-
-Verified in the in-app Chromium browser: responsive launcher rendering, launcher DOM/accessibility structure, exported WebAssembly boot, and first-tap game screen rendering. Canvas interaction and offline reload still require manual browser/device checks.
-
-## Real mobile
-
-The required iPhone and Android checks are tracked in `MOBILE_TEST_MATRIX.md`. They remain unpassed until performed on actual hardware.
-
-## Acceptance
-
-No critical errors, no known save loss, no known unsolvable case, a complete coherent case, and honest documentation of unverified mobile behavior.
+Manual release checks cover landscape phone layout, touch joystick/action holds, add-to-home-screen launch, offline reload after first load, and readable station/order icons at small screen sizes.

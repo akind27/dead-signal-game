@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Dead Signal: Signal Shift — Play in your browser",
+    absolute: "Midnight Diner Rush — Play free in your browser",
   },
   description:
-    "Race through a paranormal dispatch shift in this original single-player arcade game for web and mobile.",
+    "Chop, cook, plate, wash and serve in an original single-player pixel-art kitchen rush.",
 };
 
 export default function Home() {
@@ -15,36 +15,35 @@ export default function Home() {
       <div className="launch-vignette" aria-hidden="true" />
 
       <section className="launch-copy" aria-labelledby="game-title">
-        <p className="frequency">BLACK FREQUENCY ARCHIVE · 04:13 UTC</p>
+        <p className="eyebrow">THE NIGHT SHIFT STARTS NOW</p>
         <h1 id="game-title">
-          DEAD
+          MIDNIGHT
           <br />
-          SIGNAL
+          DINER RUSH
         </h1>
-        <p className="tagline">One operator. One shift. Keep the signal moving.</p>
+        <p className="tagline">Chop fast. Cook smart. Keep the plates moving.</p>
         <p className="description">
-          Grab unstable packages, work the icon-matched stations, and dispatch
-          every signal before its ticket expires.
+          An original single-player kitchen scramble with real ingredients,
+          animated pixel art and quick visual guidance.
         </p>
 
         <a className="play-button" href="/game/index.html">
-          <span>START SIGNAL SHIFT</span>
+          <span>START COOKING</span>
           <span aria-hidden="true">→</span>
         </a>
 
         <details className="install-note">
           <summary>Install on your phone</summary>
           <p>
-            Android: use your browser&apos;s Install action. iPhone: open the
-            game in Safari, choose Share → Add to Home Screen, then enable Open
-            as Web App.
+            Android: choose Install app in your browser. iPhone: open in Safari,
+            choose Share → Add to Home Screen, then turn on Open as Web App.
           </p>
         </details>
       </section>
 
       <aside className="build-note" aria-label="Build information">
-        <span>GODOT WEB · PWA</span>
-        <span>LOCAL SAVE · NO ACCOUNT REQUIRED</span>
+        <span>GODOT · WEB + PWA</span>
+        <span>NO LOGIN · SAVES ON THIS DEVICE</span>
       </aside>
     </main>
   );

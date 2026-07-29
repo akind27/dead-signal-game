@@ -28,20 +28,20 @@ async function render() {
   );
 }
 
-test("renders the Dead Signal launcher", async () => {
+test("renders the Midnight Diner Rush launcher", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
   const html = await response.text();
   assert.match(
     html,
-    /<title>Dead Signal: Signal Shift — Play in your browser<\/title>/i,
+    /<title>Midnight Diner Rush — Play free in your browser<\/title>/i,
   );
-  assert.match(html, /START SIGNAL SHIFT/);
+  assert.match(html, /START COOKING/);
   assert.match(html, /\/game\/index\.html/);
-  assert.match(html, /One operator\. One shift\. Keep the signal moving\./);
+  assert.match(html, /Chop fast\. Cook smart\. Keep the plates moving\./);
   assert.match(html, /https:\/\/dead-signal-akind\.akind10\.chatgpt\.site\/og\.png/);
-  assert.doesNotMatch(html, /dead-signal\.invalid/i);
+  assert.doesNotMatch(html, /OPENAI_API_KEY|Sign in with OpenAI/i);
   assert.doesNotMatch(html, /codex-preview|react-loading-skeleton/i);
 });
 

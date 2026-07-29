@@ -2,12 +2,12 @@
 
 :root {
   color-scheme: dark;
-  --ink: #11151b;
-  --paper: #e5ddc3;
-  --muted: #94a09a;
-  --cyan: #5fd6ca;
-  --amber: #e8a84c;
-  --panel: rgba(12, 17, 21, 0.83);
+  --ink: #102328;
+  --paper: #fff1c7;
+  --muted: #a8c2ba;
+  --cyan: #55d7c8;
+  --amber: #f29a38;
+  --panel: rgba(10, 33, 36, 0.9);
 }
 
 * {
@@ -44,15 +44,15 @@ body {
 
 .launch-art {
   z-index: -3;
-  background: url("/dead-signal-key-art.png") 63% 50% / cover no-repeat;
+  background: url("/diner-kitchen.png") 61% 50% / cover no-repeat;
   image-rendering: pixelated;
 }
 
 .launch-vignette {
   z-index: -2;
   background:
-    linear-gradient(90deg, rgba(7, 10, 13, 0.97) 0%, rgba(7, 10, 13, 0.86) 29%, rgba(7, 10, 13, 0.23) 62%, rgba(7, 10, 13, 0.4) 100%),
-    linear-gradient(0deg, rgba(7, 10, 13, 0.72), transparent 40%);
+    linear-gradient(90deg, rgba(5, 23, 25, 0.97) 0%, rgba(5, 23, 25, 0.86) 34%, rgba(5, 23, 25, 0.2) 67%, rgba(5, 23, 25, 0.38) 100%),
+    linear-gradient(0deg, rgba(5, 23, 25, 0.76), transparent 42%);
 }
 
 .launch-copy {
@@ -65,7 +65,7 @@ body {
   flex-direction: column;
 }
 
-.frequency,
+.eyebrow,
 .build-note {
   color: var(--cyan);
   font-size: 0.7rem;
@@ -76,9 +76,9 @@ body {
 h1 {
   margin: 0.2rem 0 0;
   font-family: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
-  font-size: clamp(4.8rem, 14vw, 9.5rem);
+  font-size: clamp(4rem, 10vw, 7.4rem);
   font-weight: 900;
-  line-height: 0.76;
+  line-height: 0.81;
   letter-spacing: -0.045em;
   text-shadow: 0.06em 0.06em 0 #090c10;
 }
@@ -106,8 +106,8 @@ h1 {
   padding: 0.9rem 1rem;
   align-items: center;
   justify-content: space-between;
-  border: 2px solid var(--cyan);
-  background: rgba(12, 22, 24, 0.92);
+  border: 3px solid var(--amber);
+  background: rgba(21, 48, 47, 0.95);
   box-shadow: 6px 6px 0 #080b0d;
   color: var(--paper);
   font-weight: 800;
@@ -121,7 +121,7 @@ h1 {
 
 .play-button:hover,
 .play-button:focus-visible {
-  background: #183336;
+  background: #7b4325;
   outline: 2px solid var(--paper);
   outline-offset: 3px;
 }
@@ -191,7 +191,7 @@ h1 {
   }
 
   h1 {
-    font-size: clamp(4.5rem, 24vw, 7rem);
+    font-size: clamp(3.7rem, 20vw, 6.3rem);
   }
 }
 

@@ -1,0 +1,765 @@
+class_name KitchenGame
+extends Control
+
+const VIEW := Vector2(640.0, 360.0)
+const FLOOR := Rect2(36.0, 70.0, 568.0, 260.0)
+const PLAYER_SPEED := 112.0
+const INTERACT_RANGE := 48.0
+const ROUND_SECONDS := 125.0
+
+const CREAM := Color("#fff1c7")
+const INK := Color("#102328")
+const TEAL := Color("#55d7c8")
+const ORANGE := Color("#f29a38")
+const RED := Color("#e64b3c")
+const GREEN := Color("#81c94b")
+const BLUE := Color("#63a8de")
+const WOOD := Color("#714027")
+const WOOD_TOP := Color("#aa6840")
+const SHADOW := Color(0.02, 0.04, 0.05, 0.72)
+
+enum Screen { MENU, PLAYING, RESULTS }
+
+var screen := Screen.MENU
+var assist_mode := false
+var player := Vector2(320.0, 268.0)
+var facing := 1.0
+var move_vector := Vector2.ZERO
+var moving := false
+var dash_cooldown := 0.0
+var dash_time := 0.0
+var action_held := false
+var elapsed := 0.0
+var round_left := ROUND_SECONDS
+var score := 0
+var combo := 1
+var served := 0
+var missed := 0
+var best_score := 0
+var clean_plates := 2
+var dirty_plates := 0
+var wash_progress := 0.0
+var held := {}
+var board := {}
+var board_progress := 0.0
+var pan := {}
+var pan_time := 0.0
+var assembly: Array[String] = []
+var assembly_has_plate := false
+var ready_dish := ""
+var orders: Array[Dictionary] = []
+var order_serial := 0
+var next_order_in := 8.0
+var first_delivery := false
+var first_pickup := false
+var feedback := ""
+var feedback_time := 0.0
+var feedback_color := CREAM
+var touch_joystick := -1
+var touch_action := -1
+var joystick_value := Vector2.ZERO
+var active_station := ""
+var rng := RandomNumberGenerator.new()
+
+var station_positions := {
+	"tomato": Vector2(72, 126),
+	"lettuce": Vector2(72, 206),
+	"fish": Vector2(168, 286),
+	"board": Vector2(194, 119),
+	"pan": Vector2(327, 102),
+	"assembly": Vector2(454, 127),
+	"serve": Vector2(550, 88),
+	"sink": Vector2(552, 222),
+	"trash": Vector2(397, 292),
+}
+
+@onready var kitchen_texture: Texture2D = load("res://assets/art/diner-kitchen.png")
+@onready var chef_texture: Texture2D = load("res://assets/art/chef.png")
+
+
+func _ready() -> void:
+	set_process(true)
+	set_process_unhandled_input(true)
+	rng.randomize()
+	_load_best()
+	queue_redraw()
+
+
+func start_game(use_assist := false) -> void:
+	screen = Screen.PLAYING
+	assist_mode = use_assist
+	player = Vector2(317, 265)
+	held = {}
+	board = {}
+	pan = {}
+	assembly.clear()
+	assembly_has_plate = false
+	ready_dish = ""
+	orders.clear()
+	score = 0
+	combo = 1
+	served = 0
+	missed = 0
+	clean_plates = 2
+	dirty_plates = 0
+	wash_progress = 0.0
+	board_progress = 0.0
+	pan_time = 0.0
+	elapsed = 0.0
+	round_left = 150.0 if assist_mode else ROUND_SECONDS
+	next_order_in = 10.0
+	first_delivery = false
+	first_pickup = false
+	order_serial = 0
+	_spawn_order("salad", 54.0 if assist_mode else 42.0)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	elapsed += delta
+	feedback_time = maxf(0.0, feedback_time - delta)
+	dash_cooldown = maxf(0.0, dash_cooldown - delta)
+	dash_time = maxf(0.0, dash_time - delta)
+	if screen != Screen.PLAYING:
+		queue_redraw()
+		return
+
+	_update_movement(delta)
+	_update_station_focus()
+	_update_hold_actions(delta)
+	_update_pan(delta)
+	_update_orders(delta)
+	queue_redraw()
+
+
+func _update_movement(delta: float) -> void:
+	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	move_vector = joystick_value if joystick_value.length() > 0.08 else keyboard
+	if move_vector.length() > 1.0:
+		move_vector = move_vector.normalized()
+	moving = move_vector.length() > 0.05
+	if moving:
+		if absf(move_vector.x) > 0.1:
+			facing = signf(move_vector.x)
+		var multiplier := 2.05 if dash_time > 0.0 else 1.0
+		player += move_vector * PLAYER_SPEED * multiplier * delta
+		player.x = clampf(player.x, FLOOR.position.x, FLOOR.end.x)
+		player.y = clampf(player.y, FLOOR.position.y + 28.0, FLOOR.end.y)
+
+
+func _update_station_focus() -> void:
+	active_station = ""
+	var nearest := INTERACT_RANGE
+	for station: String in station_positions:
+		var distance := player.distance_to(station_positions[station])
+		if distance < nearest:
+			nearest = distance
+			active_station = station
+
+
+func _update_hold_actions(delta: float) -> void:
+	if not action_held:
+		wash_progress = maxf(0.0, wash_progress - delta * 0.8)
+		return
+	if active_station == "board" and held.is_empty() and not board.is_empty() and board.get("state") == "raw":
+		board_progress += delta * (1.45 if assist_mode else 1.0)
+		if board_progress >= 1.0:
+			board["state"] = "chopped"
+			board_progress = 0.0
+			action_held = false
+			_show_feedback("CHOPPED!", GREEN)
+	elif active_station == "sink" and held.is_empty() and dirty_plates > 0:
+		wash_progress += delta * (1.4 if assist_mode else 1.0)
+		if wash_progress >= 1.25:
+			dirty_plates -= 1
+			clean_plates += 1
+			wash_progress = 0.0
+			action_held = false
+			_show_feedback("PLATE READY!", TEAL)
+
+
+func _update_pan(delta: float) -> void:
+	if pan.is_empty():
+		return
+	pan_time += delta * (0.82 if assist_mode else 1.0)
+	if pan.get("state") == "raw" and pan_time >= 3.4:
+		pan["state"] = "cooked"
+		_show_feedback("FISH READY!", ORANGE)
+	elif pan.get("state") == "cooked" and pan_time >= 7.2:
+		pan["state"] = "burnt"
+		combo = 1
+		_show_feedback("BURNT! TRASH IT!", RED)
+
+
+func _update_orders(delta: float) -> void:
+	if not first_pickup:
+		return
+	round_left -= delta
+	for order in orders:
+		order["time"] = float(order["time"]) - delta
+	for index in range(orders.size() - 1, -1, -1):
+		if float(orders[index]["time"]) <= 0.0:
+			orders.remove_at(index)
+			missed += 1
+			combo = 1
+			_show_feedback("ORDER MISSED", RED)
+	if round_left <= 0.0:
+		_finish_round()
+		return
+	if first_delivery:
+		next_order_in -= delta
+		if next_order_in <= 0.0 and orders.size() < (3 if assist_mode else 4):
+			_spawn_order("fish_plate" if order_serial % 2 == 0 else "salad")
+			next_order_in = 12.0 if assist_mode else 9.0
+	if orders.is_empty():
+		_spawn_order("salad" if order_serial % 2 == 0 else "fish_plate")
+
+
+func _spawn_order(recipe: String, override_time := -1.0) -> void:
+	order_serial += 1
+	var duration := override_time
+	if duration < 0.0:
+		duration = 48.0 if assist_mode else (37.0 if recipe == "salad" else 42.0)
+	orders.append({
+		"id": order_serial,
+		"recipe": recipe,
+		"time": duration,
+		"max_time": duration,
+	})
+
+
+func _finish_round() -> void:
+	screen = Screen.RESULTS
+	best_score = maxi(best_score, score)
+	var file := FileAccess.open("user://midnight_diner_save.json", FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"best_score": best_score}))
+
+
+func _load_best() -> void:
+	if not FileAccess.file_exists("user://midnight_diner_save.json"):
+		return
+	var file := FileAccess.open("user://midnight_diner_save.json", FileAccess.READ)
+	if not file:
+		return
+	var decoded = JSON.parse_string(file.get_as_text())
+	if decoded is Dictionary:
+		best_score = int(decoded.get("best_score", 0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if event.is_action_pressed("interact"):
+			action_held = true
+			_interact()
+		elif event.is_action_released("interact"):
+			action_held = false
+		if event.is_action_pressed("dash"):
+			_dash()
+	elif event is InputEventMouseButton and event.pressed:
+		_handle_tap(event.position)
+	elif event is InputEventScreenTouch:
+		_handle_touch(event)
+	elif event is InputEventScreenDrag and event.index == touch_joystick:
+		joystick_value = ((event.position - Vector2(75, 291)) / 38.0).limit_length(1.0)
+
+
+func _handle_tap(position: Vector2) -> void:
+	if screen == Screen.MENU:
+		if Rect2(213, 234, 214, 48).has_point(position):
+			start_game(false)
+		elif Rect2(246, 292, 148, 31).has_point(position):
+			start_game(true)
+	elif screen == Screen.RESULTS:
+		if Rect2(215, 270, 210, 46).has_point(position):
+			start_game(assist_mode)
+	elif screen == Screen.PLAYING:
+		if position.distance_to(Vector2(568, 289)) < 47:
+			action_held = true
+			_interact()
+			action_held = false
+		elif position.distance_to(Vector2(492, 317)) < 27:
+			_dash()
+
+
+func _handle_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		if screen != Screen.PLAYING:
+			_handle_tap(event.position)
+			return
+		if event.position.x < 180.0 and event.position.y > 215.0 and touch_joystick == -1:
+			touch_joystick = event.index
+			joystick_value = ((event.position - Vector2(75, 291)) / 38.0).limit_length(1.0)
+		elif event.position.distance_to(Vector2(568, 289)) < 55.0:
+			touch_action = event.index
+			action_held = true
+			_interact()
+		elif event.position.distance_to(Vector2(492, 317)) < 34.0:
+			_dash()
+	else:
+		if event.index == touch_joystick:
+			touch_joystick = -1
+			joystick_value = Vector2.ZERO
+		if event.index == touch_action:
+			touch_action = -1
+			action_held = false
+
+
+func _dash() -> void:
+	if dash_cooldown <= 0.0 and screen == Screen.PLAYING:
+		dash_time = 0.18
+		dash_cooldown = 1.0
+
+
+func _interact() -> void:
+	if screen != Screen.PLAYING or active_station.is_empty():
+		return
+	match active_station:
+		"tomato", "lettuce", "fish":
+			if held.is_empty():
+				held = {"kind": active_station, "state": "raw"}
+				first_pickup = true
+				_show_feedback("GOT " + active_station.to_upper(), CREAM)
+		"board":
+			_use_board()
+		"pan":
+			_use_pan()
+		"assembly":
+			_use_assembly()
+		"serve":
+			_use_serve()
+		"sink":
+			if dirty_plates > 0 and held.is_empty():
+				wash_progress = maxf(wash_progress, 0.01)
+			elif dirty_plates <= 0:
+				_show_feedback("NO DIRTY PLATES", CREAM)
+		"trash":
+			if not held.is_empty():
+				held = {}
+				_show_feedback("TRASHED", RED)
+
+
+func _use_board() -> void:
+	if board.is_empty() and not held.is_empty() and held.get("kind") in ["tomato", "lettuce"] and held.get("state") == "raw":
+		board = held.duplicate()
+		held = {}
+		board_progress = 0.0
+	elif held.is_empty() and not board.is_empty() and board.get("state") == "chopped":
+		held = board.duplicate()
+		board = {}
+	elif held.is_empty() and not board.is_empty() and board.get("state") == "raw":
+		board_progress = maxf(board_progress, 0.01)
+	else:
+		_show_feedback("CHOP VEGETABLES HERE", CREAM)
+
+
+func _use_pan() -> void:
+	if pan.is_empty() and not held.is_empty() and held.get("kind") == "fish" and held.get("state") == "raw":
+		pan = held.duplicate()
+		held = {}
+		pan_time = 0.0
+	elif held.is_empty() and not pan.is_empty() and pan.get("state") == "cooked":
+		held = {"kind": "fish", "state": "cooked"}
+		pan = {}
+		pan_time = 0.0
+	elif held.is_empty() and not pan.is_empty() and pan.get("state") == "burnt":
+		held = {"kind": "fish", "state": "burnt"}
+		pan = {}
+		pan_time = 0.0
+	else:
+		_show_feedback("COOK FISH HERE", CREAM)
+
+
+func _use_assembly() -> void:
+	if ready_dish != "" and held.is_empty():
+		held = {"kind": "dish", "recipe": ready_dish}
+		ready_dish = ""
+		assembly.clear()
+		assembly_has_plate = false
+		return
+	if held.is_empty():
+		_show_feedback("BRING PREPARED FOOD", CREAM)
+		return
+	var ingredient := ""
+	if held.get("kind") in ["tomato", "lettuce"] and held.get("state") == "chopped":
+		ingredient = str(held.get("kind"))
+	elif held.get("kind") == "fish" and held.get("state") == "cooked":
+		ingredient = "fish"
+	if ingredient.is_empty():
+		_show_feedback("PREP IT FIRST", RED)
+		return
+	if ingredient in assembly:
+		_show_feedback("ALREADY ON PLATE", RED)
+		return
+	if not assembly_has_plate:
+		if clean_plates <= 0:
+			_show_feedback("WASH A PLATE!", RED)
+			return
+		clean_plates -= 1
+		assembly_has_plate = true
+	assembly.append(ingredient)
+	held = {}
+	_check_assembled_dish()
+
+
+func _check_assembled_dish() -> void:
+	for recipe in ["salad", "fish_plate"]:
+		var needed := _recipe_ingredients(recipe)
+		if _same_ingredients(assembly, needed):
+			ready_dish = recipe
+			_show_feedback("DISH READY!", GREEN)
+			return
+
+
+func _same_ingredients(a: Array[String], b: Array[String]) -> bool:
+	if a.size() != b.size():
+		return false
+	for item in a:
+		if item not in b:
+			return false
+	return true
+
+
+func _use_serve() -> void:
+	if held.get("kind", "") != "dish":
+		_show_feedback("BRING A FINISHED PLATE", CREAM)
+		return
+	var recipe := str(held.get("recipe", ""))
+	var matched := -1
+	for index in orders.size():
+		if orders[index].get("recipe") == recipe:
+			matched = index
+			break
+	if matched < 0:
+		_show_feedback("NOT ORDERED!", RED)
+		return
+	var remaining_ratio := float(orders[matched]["time"]) / float(orders[matched]["max_time"])
+	var earned := 100 + int(remaining_ratio * 70.0)
+	score += earned * combo
+	combo = mini(combo + 1, 5)
+	served += 1
+	dirty_plates += 1
+	orders.remove_at(matched)
+	held = {}
+	if not first_delivery:
+		first_delivery = true
+		next_order_in = 3.0
+		_spawn_order("fish_plate")
+	_show_feedback("SERVED! +" + str(earned * (combo - 1)), GREEN)
+
+
+func _recipe_ingredients(recipe: String) -> Array[String]:
+	if recipe == "fish_plate":
+		return ["fish", "tomato"]
+	return ["tomato", "lettuce"]
+
+
+func _show_feedback(message: String, color: Color) -> void:
+	feedback = message
+	feedback_color = color
+	feedback_time = 1.4
+
+
+func _draw() -> void:
+	draw_texture_rect(kitchen_texture, Rect2(Vector2.ZERO, VIEW), false)
+	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.05, 0.055, 0.16))
+	if screen == Screen.MENU:
+		_draw_menu()
+	elif screen == Screen.RESULTS:
+		_draw_kitchen()
+		_draw_results()
+	else:
+		_draw_kitchen()
+
+
+func _draw_menu() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.07, 0.075, 0.72))
+	draw_rect(Rect2(107, 45, 426, 278), Color(0.03, 0.10, 0.11, 0.94))
+	draw_rect(Rect2(107, 45, 426, 278), ORANGE, false, 3.0)
+	_draw_centered("MIDNIGHT", Rect2(120, 64, 400, 42), 34, CREAM)
+	_draw_centered("DINER RUSH", Rect2(120, 101, 400, 50), 42, ORANGE)
+	_draw_centered("CHOP  •  COOK  •  SERVE", Rect2(120, 162, 400, 24), 14, TEAL)
+	_draw_button(Rect2(213, 234, 214, 48), "START SHIFT", ORANGE)
+	_draw_button(Rect2(246, 292, 148, 31), "EASY MODE", TEAL, 13)
+	_draw_centered("WASD / ARROWS + SPACE", Rect2(160, 202, 320, 20), 11, Color("#b6c9bd"))
+
+
+func _draw_kitchen() -> void:
+	_draw_top_hud()
+	for station: String in station_positions:
+		_draw_station(station, station_positions[station])
+	_draw_player()
+	_draw_controls()
+	if not first_delivery:
+		_draw_tutorial_guide()
+	if feedback_time > 0.0 and first_delivery:
+		var rise := (1.4 - feedback_time) * 5.0
+		_draw_centered(feedback, Rect2(190, 47 - rise, 260, 24), 14, feedback_color)
+
+
+func _draw_top_hud() -> void:
+	draw_rect(Rect2(0, 0, 640, 48), Color(0.02, 0.08, 0.085, 0.96))
+	draw_line(Vector2(0, 47), Vector2(640, 47), ORANGE, 2.0)
+	_draw_label("TIME", Vector2(10, 9), 9, TEAL)
+	_draw_label("%02d" % int(ceil(round_left)), Vector2(9, 33), 22, CREAM)
+	_draw_label("SCORE", Vector2(566, 9), 9, TEAL)
+	_draw_label("%04d" % score, Vector2(561, 33), 19, CREAM)
+	var x := 66.0
+	for order in orders:
+		_draw_order_card(order, Vector2(x, 5))
+		x += 118.0
+
+
+func _draw_order_card(order: Dictionary, position: Vector2) -> void:
+	var size := Vector2(110, 38)
+	draw_rect(Rect2(position, size), Color(0.06, 0.14, 0.14, 0.98))
+	var ratio: float = clampf(float(order["time"]) / float(order["max_time"]), 0.0, 1.0)
+	draw_rect(Rect2(position + Vector2(3, 31), Vector2(104, 4)), Color("#233b39"))
+	draw_rect(Rect2(position + Vector2(3, 31), Vector2(104 * ratio, 4)), GREEN if ratio > 0.3 else RED)
+	var ingredients := _recipe_ingredients(str(order["recipe"]))
+	for index in ingredients.size():
+		_draw_food_icon(ingredients[index], position + Vector2(28 + index * 35, 17), 12)
+	_draw_plate(position + Vector2(92, 16), 13)
+
+
+func _draw_station(kind: String, position: Vector2) -> void:
+	var focused := kind == active_station
+	var pulse := 1.0 + sin(elapsed * 7.0) * 0.06 if focused else 1.0
+	if focused:
+		draw_circle(position + Vector2(0, 6), 31.0 * pulse, Color(1.0, 0.72, 0.26, 0.18))
+	var top := PackedVector2Array([
+		position + Vector2(-28, -12), position + Vector2(0, -25),
+		position + Vector2(28, -12), position + Vector2(0, 2)
+	])
+	draw_colored_polygon(top, WOOD_TOP.lightened(0.12) if focused else WOOD_TOP)
+	var front := PackedVector2Array([
+		position + Vector2(-28, -12), position + Vector2(0, 2),
+		position + Vector2(28, -12), position + Vector2(28, 10),
+		position + Vector2(0, 24), position + Vector2(-28, 10)
+	])
+	draw_colored_polygon(front, WOOD)
+	draw_polyline(PackedVector2Array([top[0], top[1], top[2], top[3], top[0]]), INK, 2.0)
+	match kind:
+		"tomato", "lettuce", "fish":
+			_draw_food_icon(kind, position + Vector2(0, -12), 15)
+		"board":
+			draw_rect(Rect2(position + Vector2(-16, -19), Vector2(32, 13)), Color("#e6c58a"))
+			if not board.is_empty():
+				_draw_food_icon(str(board.get("kind")), position + Vector2(0, -14), 12)
+				if board.get("state") == "raw":
+					_draw_progress(position + Vector2(-20, 16), board_progress, GREEN)
+		"pan":
+			draw_circle(position + Vector2(0, -12), 15, Color("#26373a"))
+			draw_line(position + Vector2(10, -5), position + Vector2(23, 2), INK, 5)
+			if not pan.is_empty():
+				_draw_food_icon("fish", position + Vector2(0, -12), 11, pan.get("state") == "burnt")
+				var cook_ratio := clampf(pan_time / 7.2, 0.0, 1.0)
+				_draw_progress(position + Vector2(-20, 16), cook_ratio, RED if pan.get("state") == "burnt" else ORANGE)
+				if pan.get("state") == "cooked":
+					for index in 3:
+						var steam_x := position.x - 8 + index * 8
+						draw_line(Vector2(steam_x, position.y - 29), Vector2(steam_x + sin(elapsed * 5 + index) * 2, position.y - 37), Color(0.8, 0.95, 0.9, 0.7), 1)
+		"assembly":
+			_draw_plate(position + Vector2(0, -12), 25)
+			if ready_dish != "":
+				for index in _recipe_ingredients(ready_dish).size():
+					_draw_food_icon(_recipe_ingredients(ready_dish)[index], position + Vector2(-7 + index * 14, -13), 8)
+			else:
+				for index in assembly.size():
+					_draw_food_icon(assembly[index], position + Vector2(-7 + index * 14, -13), 8)
+		"serve":
+			draw_rect(Rect2(position + Vector2(-22, -21), Vector2(44, 16)), Color("#f5d683"))
+			_draw_label("SERVE", position + Vector2(-20, -9), 9, INK)
+		"sink":
+			draw_rect(Rect2(position + Vector2(-18, -21), Vector2(36, 17)), Color("#7fa4a4"))
+			draw_circle(position + Vector2(0, -13), 9, Color("#3f6a70"))
+			_draw_label(str(dirty_plates), position + Vector2(14, -7), 11, CREAM)
+			if wash_progress > 0.0:
+				_draw_progress(position + Vector2(-20, 16), wash_progress / 1.25, TEAL)
+		"trash":
+			draw_rect(Rect2(position + Vector2(-11, -23), Vector2(22, 20)), Color("#52605a"))
+			draw_line(position + Vector2(-14, -22), position + Vector2(14, -22), INK, 3)
+	if kind in ["tomato", "lettuce", "fish"]:
+		_draw_label(kind.to_upper(), position + Vector2(-24, 21), 8, CREAM)
+
+
+func _draw_player() -> void:
+	var bob := sin(elapsed * 15.0) * 1.5 if moving else sin(elapsed * 2.5) * 0.4
+	var lean := sin(elapsed * 15.0) * 0.03 if moving else 0.0
+	_draw_oval(player + Vector2(0, 21), Vector2(17, 6), SHADOW)
+	draw_set_transform(player, lean, Vector2(facing, 1.0))
+	draw_texture_rect(chef_texture, Rect2(Vector2(-20, -40 + bob), Vector2(40, 58)), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if not held.is_empty():
+		if held.get("kind") == "dish":
+			_draw_plate(player + Vector2(0, -49 + bob), 23)
+			for index in _recipe_ingredients(str(held.get("recipe"))).size():
+				_draw_food_icon(_recipe_ingredients(str(held.get("recipe")))[index], player + Vector2(-6 + index * 12, -50 + bob), 7)
+		else:
+			_draw_food_icon(str(held.get("kind")), player + Vector2(0, -49 + bob), 13, held.get("state") == "burnt")
+
+
+func _draw_oval(center: Vector2, radius: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for index in 20:
+		var angle := TAU * index / 20.0
+		points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+	draw_colored_polygon(points, color)
+
+
+func _draw_controls() -> void:
+	var joy_center := Vector2(75, 291)
+	draw_circle(joy_center, 43, Color(0.02, 0.08, 0.09, 0.68))
+	draw_arc(joy_center, 43, 0, TAU, 32, Color(0.75, 0.86, 0.8, 0.55), 2)
+	draw_circle(joy_center + joystick_value * 23, 17, Color(0.76, 0.82, 0.72, 0.66))
+	draw_circle(Vector2(568, 289), 46, Color(0.03, 0.11, 0.12, 0.86))
+	draw_arc(Vector2(568, 289), 46, 0, TAU, 32, ORANGE, 3)
+	_draw_centered(_action_label(), Rect2(527, 276, 82, 24), 12, CREAM)
+	draw_circle(Vector2(492, 317), 25, Color(0.03, 0.11, 0.12, 0.82))
+	draw_arc(Vector2(492, 317), 25, 0, TAU, 24, TEAL if dash_cooldown <= 0.0 else Color("#536664"), 2)
+	_draw_centered("DASH", Rect2(469, 309, 46, 18), 8, CREAM)
+
+
+func _action_label() -> String:
+	if active_station.is_empty():
+		return "ACTION"
+	match active_station:
+		"tomato", "lettuce", "fish":
+			return "PICK"
+		"board":
+			if board.get("state", "") == "raw" and held.is_empty():
+				return "HOLD"
+			return "CHOP"
+		"pan":
+			return "COOK"
+		"assembly":
+			return "PLATE"
+		"serve":
+			return "SERVE"
+		"sink":
+			return "HOLD"
+		"trash":
+			return "TRASH"
+	return "ACTION"
+
+
+func _draw_tutorial_guide() -> void:
+	var guide := _guide_target()
+	var target: Vector2 = station_positions.get(guide.get("station", "tomato"), Vector2(72, 126))
+	var bounce := sin(elapsed * 6.0) * 4.0
+	var arrow := PackedVector2Array([
+		target + Vector2(-8, -48 + bounce), target + Vector2(8, -48 + bounce),
+		target + Vector2(8, -34 + bounce), target + Vector2(16, -34 + bounce),
+		target + Vector2(0, -20 + bounce), target + Vector2(-16, -34 + bounce),
+		target + Vector2(-8, -34 + bounce),
+	])
+	draw_colored_polygon(arrow, ORANGE)
+	draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[3], arrow[4], arrow[5], arrow[6], arrow[0]]), INK, 2)
+	_draw_centered(str(guide.get("text", "")), Rect2(192, 50, 256, 24), 13, CREAM)
+
+
+func _guide_target() -> Dictionary:
+	if held.get("kind", "") == "dish":
+		return {"station": "serve", "text": "TAKE IT TO SERVE"}
+	if ready_dish != "":
+		return {"station": "assembly", "text": "PICK UP THE DISH"}
+	if not held.is_empty():
+		if held.get("kind") == "fish":
+			if held.get("state") == "raw":
+				return {"station": "pan", "text": "PUT FISH IN THE PAN"}
+			if held.get("state") == "cooked":
+				return {"station": "assembly", "text": "ADD IT TO THE PLATE"}
+			return {"station": "trash", "text": "THROW BURNT FOOD AWAY"}
+		if held.get("state") == "raw":
+			return {"station": "board", "text": "PUT IT ON THE BOARD"}
+		return {"station": "assembly", "text": "ADD IT TO THE PLATE"}
+	if not board.is_empty():
+		return {"station": "board", "text": "HOLD ACTION TO CHOP" if board.get("state") == "raw" else "PICK IT UP"}
+	if not pan.is_empty():
+		if pan.get("state") == "raw":
+			return {"station": "pan", "text": "WAIT FOR THE FISH"}
+		return {"station": "pan", "text": "PICK UP THE FISH"}
+	var needed := _recipe_ingredients(str(orders[0].get("recipe", "salad"))) if not orders.is_empty() else ["tomato", "lettuce"]
+	for ingredient in needed:
+		if ingredient not in assembly:
+			return {"station": ingredient, "text": "PICK UP " + ingredient.to_upper()}
+	return {"station": "assembly", "text": "FINISH THE PLATE"}
+
+
+func _draw_results() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.06, 0.07, 0.76))
+	draw_rect(Rect2(164, 61, 312, 265), Color(0.03, 0.11, 0.115, 0.97))
+	draw_rect(Rect2(164, 61, 312, 265), ORANGE, false, 3)
+	_draw_centered("SHIFT COMPLETE", Rect2(178, 78, 284, 34), 25, CREAM)
+	var stars := 1
+	if score >= 650:
+		stars = 2
+	if score >= 1050:
+		stars = 3
+	for index in 3:
+		_draw_star(Vector2(275 + index * 45, 140), 17, ORANGE if index < stars else Color("#3b514d"))
+	_draw_centered("SCORE  " + str(score), Rect2(190, 174, 260, 28), 20, TEAL)
+	_draw_centered("SERVED " + str(served) + "    MISSED " + str(missed), Rect2(190, 207, 260, 20), 12, CREAM)
+	_draw_centered("BEST  " + str(best_score), Rect2(190, 231, 260, 18), 11, Color("#b9c9b9"))
+	_draw_button(Rect2(215, 270, 210, 46), "COOK AGAIN", ORANGE)
+
+
+func _draw_food_icon(kind: String, center: Vector2, radius: float, burnt := false) -> void:
+	var color := Color("#3b2922") if burnt else CREAM
+	match kind:
+		"tomato":
+			color = Color("#55312b") if burnt else RED
+			draw_circle(center, radius * 0.78, color)
+			draw_line(center + Vector2(-3, -radius * 0.65), center + Vector2(0, -radius), GREEN, 3)
+			draw_line(center + Vector2(3, -radius * 0.65), center + Vector2(0, -radius), GREEN, 3)
+		"lettuce":
+			color = Color("#4b4528") if burnt else GREEN
+			for offset in [Vector2(-5, 1), Vector2(4, 2), Vector2(0, -4)]:
+				draw_circle(center + offset * radius / 14.0, radius * 0.58, color)
+		"fish":
+			color = Color("#4d352d") if burnt else BLUE
+			var body := PackedVector2Array([
+				center + Vector2(-radius, 0), center + Vector2(-radius * 0.35, -radius * 0.52),
+				center + Vector2(radius * 0.55, -radius * 0.35), center + Vector2(radius, -radius * 0.7),
+				center + Vector2(radius * 0.88, 0), center + Vector2(radius, radius * 0.7),
+				center + Vector2(radius * 0.55, radius * 0.35), center + Vector2(-radius * 0.35, radius * 0.52),
+			])
+			draw_colored_polygon(body, color)
+			draw_circle(center + Vector2(-radius * 0.52, -1), maxf(1.0, radius * 0.1), INK)
+
+
+func _draw_plate(center: Vector2, radius: float) -> void:
+	_draw_oval(center + Vector2(0, 2), Vector2(radius, radius * 0.48), Color("#d4c8a4"))
+	_draw_oval(center, Vector2(radius * 0.78, radius * 0.36), Color("#f7efd5"))
+	_draw_oval(center, Vector2(radius * 0.43, radius * 0.19), Color("#9eb5ad"))
+
+
+func _draw_progress(position: Vector2, value: float, color: Color) -> void:
+	draw_rect(Rect2(position, Vector2(40, 4)), INK)
+	draw_rect(Rect2(position + Vector2(1, 1), Vector2(38 * clampf(value, 0.0, 1.0), 2)), color)
+
+
+func _draw_button(rect: Rect2, text: String, color: Color, size := 16) -> void:
+	draw_rect(rect, Color(0.04, 0.13, 0.14, 0.96))
+	draw_rect(rect, color, false, 3)
+	_draw_centered(text, rect, size, CREAM)
+
+
+func _draw_centered(text: String, rect: Rect2, size: int, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+	var position := rect.position + Vector2((rect.size.x - text_size.x) * 0.5, (rect.size.y + text_size.y) * 0.5 - 2)
+	draw_string(font, position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+func _draw_label(text: String, position: Vector2, size: int, color: Color) -> void:
+	draw_string(ThemeDB.fallback_font, position, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+
+func _draw_star(center: Vector2, radius: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for index in 10:
+		var r := radius if index % 2 == 0 else radius * 0.46
+		var angle := -PI / 2.0 + index * PI / 5.0
+		points.append(center + Vector2(cos(angle), sin(angle)) * r)
+	draw_colored_polygon(points, color)
