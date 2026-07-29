@@ -66,6 +66,8 @@ The Web preset enables:
 - landscape orientation;
 - 144, 180, and 512 pixel application icons.
 
+`public/game/` is a generated build directory and is ignored by Git. Run the export command before `npm run build`; the Sites archive contains the resulting game files even though the large WebAssembly binary is not stored in the source repository.
+
 Serve the repository through HTTPS in production. For local export testing:
 
 ```sh

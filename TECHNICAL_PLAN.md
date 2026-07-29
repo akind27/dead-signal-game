@@ -32,6 +32,8 @@ The headless test runner does not instantiate graphical scenes.
 
 Godot produces the actual game PWA under `/game/`. The root Sites application is only a lightweight launch surface and host. The Godot manifest owns the installed-game start URL and offline cache.
 
+The official Godot 4.6.3 WebAssembly runtime is 37.7 MB, above Sites' 25 MiB single-asset limit. Production packaging splits that generated file into two sub-limit chunks without altering the local export. The Worker streams the chunks in deterministic order at `/game/index.wasm`; an automated SHA-256 test proves the deployed bytes reconstruct the original runtime exactly.
+
 ## Deferred backend
 
 The slice uses a local UTC seed provider behind the same interface intended for a future signed server seed. Competitive rewards, leaderboards, and device-clock trust are intentionally absent.
