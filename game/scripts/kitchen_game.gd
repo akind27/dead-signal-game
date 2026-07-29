@@ -4,6 +4,8 @@ extends Control
 const VIEW := Vector2(640.0, 360.0)
 const FLOOR := Rect2(36.0, 70.0, 568.0, 260.0)
 const PLAYER_SPEED := 112.0
+const PLAYER_ACCELERATION := 680.0
+const PLAYER_FRICTION := 840.0
 const INTERACT_RANGE := 48.0
 const ROUND_SECONDS := 125.0
 
@@ -23,9 +25,11 @@ enum Screen { MENU, PLAYING, RESULTS }
 var screen := Screen.MENU
 var assist_mode := false
 var player := Vector2(320.0, 268.0)
-var facing := 1.0
 var move_vector := Vector2.ZERO
+var velocity := Vector2.ZERO
 var moving := false
+var facing_direction := 0
+var walk_cycle := 0.0
 var dash_cooldown := 0.0
 var dash_time := 0.0
 var action_held := false
@@ -74,7 +78,9 @@ var station_positions := {
 }
 
 @onready var kitchen_texture: Texture2D = load("res://assets/art/diner-kitchen.png")
-@onready var chef_texture: Texture2D = load("res://assets/art/chef.png")
+@onready var chef_walk_texture: Texture2D = load("res://assets/art/chef-walk-atlas.png")
+@onready var food_texture: Texture2D = load("res://assets/art/food-atlas.png")
+@onready var station_texture: Texture2D = load("res://assets/art/stations-atlas.png")
 
 
 func _ready() -> void:
@@ -89,6 +95,10 @@ func start_game(use_assist := false) -> void:
 	screen = Screen.PLAYING
 	assist_mode = use_assist
 	player = Vector2(317, 265)
+	velocity = Vector2.ZERO
+	move_vector = Vector2.ZERO
+	facing_direction = 0
+	walk_cycle = 0.0
 	held = {}
 	board = {}
 	pan = {}
@@ -137,14 +147,31 @@ func _update_movement(delta: float) -> void:
 	move_vector = joystick_value if joystick_value.length() > 0.08 else keyboard
 	if move_vector.length() > 1.0:
 		move_vector = move_vector.normalized()
-	moving = move_vector.length() > 0.05
+	var has_input := move_vector.length() > 0.05
+	var speed_multiplier := 1.72 if dash_time > 0.0 else 1.0
+	var target_velocity := move_vector * PLAYER_SPEED * speed_multiplier
+	var response := PLAYER_ACCELERATION * (1.45 if dash_time > 0.0 else 1.0)
+	if has_input:
+		velocity = velocity.move_toward(target_velocity, response * delta)
+		if absf(move_vector.x) > absf(move_vector.y):
+			facing_direction = 1 if move_vector.x < 0.0 else 3
+		else:
+			facing_direction = 2 if move_vector.y < 0.0 else 0
+	else:
+		velocity = velocity.move_toward(Vector2.ZERO, PLAYER_FRICTION * delta)
+	moving = velocity.length() > 7.0
 	if moving:
-		if absf(move_vector.x) > 0.1:
-			facing = signf(move_vector.x)
-		var multiplier := 2.05 if dash_time > 0.0 else 1.0
-		player += move_vector * PLAYER_SPEED * multiplier * delta
-		player.x = clampf(player.x, FLOOR.position.x, FLOOR.end.x)
-		player.y = clampf(player.y, FLOOR.position.y + 28.0, FLOOR.end.y)
+		walk_cycle += delta * 7.8 * maxf(0.55, velocity.length() / PLAYER_SPEED)
+	player += velocity * delta
+	var clamped := Vector2(
+		clampf(player.x, FLOOR.position.x, FLOOR.end.x),
+		clampf(player.y, FLOOR.position.y + 28.0, FLOOR.end.y)
+	)
+	if not is_equal_approx(clamped.x, player.x):
+		velocity.x = 0.0
+	if not is_equal_approx(clamped.y, player.y):
+		velocity.y = 0.0
+	player = clamped
 
 
 func _update_station_focus() -> void:
@@ -307,8 +334,10 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 
 func _dash() -> void:
 	if dash_cooldown <= 0.0 and screen == Screen.PLAYING:
-		dash_time = 0.18
-		dash_cooldown = 1.0
+		dash_time = 0.22
+		dash_cooldown = 0.9
+		if move_vector.length() > 0.05:
+			velocity += move_vector.normalized() * 34.0
 
 
 func _interact() -> void:
@@ -486,9 +515,18 @@ func _draw_menu() -> void:
 
 func _draw_kitchen() -> void:
 	_draw_top_hud()
-	for station: String in station_positions:
+	var station_names: Array = station_positions.keys()
+	station_names.sort_custom(func(a: String, b: String) -> bool:
+		return station_positions[a].y < station_positions[b].y
+	)
+	var player_drawn := false
+	for station: String in station_names:
+		if not player_drawn and station_positions[station].y > player.y:
+			_draw_player()
+			player_drawn = true
 		_draw_station(station, station_positions[station])
-	_draw_player()
+	if not player_drawn:
+		_draw_player()
 	_draw_controls()
 	if not first_delivery:
 		_draw_tutorial_guide()
@@ -526,77 +564,71 @@ func _draw_station(kind: String, position: Vector2) -> void:
 	var focused := kind == active_station
 	var pulse := 1.0 + sin(elapsed * 7.0) * 0.06 if focused else 1.0
 	if focused:
-		draw_circle(position + Vector2(0, 6), 31.0 * pulse, Color(1.0, 0.72, 0.26, 0.18))
-	var top := PackedVector2Array([
-		position + Vector2(-28, -12), position + Vector2(0, -25),
-		position + Vector2(28, -12), position + Vector2(0, 2)
-	])
-	draw_colored_polygon(top, WOOD_TOP.lightened(0.12) if focused else WOOD_TOP)
-	var front := PackedVector2Array([
-		position + Vector2(-28, -12), position + Vector2(0, 2),
-		position + Vector2(28, -12), position + Vector2(28, 10),
-		position + Vector2(0, 24), position + Vector2(-28, 10)
-	])
-	draw_colored_polygon(front, WOOD)
-	draw_polyline(PackedVector2Array([top[0], top[1], top[2], top[3], top[0]]), INK, 2.0)
+		draw_circle(position + Vector2(0, 4), 38.0 * pulse, Color(1.0, 0.72, 0.26, 0.20))
+	var station_cells := {
+		"tomato": Vector2i(0, 0), "lettuce": Vector2i(1, 0), "fish": Vector2i(2, 0),
+		"board": Vector2i(0, 1), "pan": Vector2i(1, 1), "assembly": Vector2i(2, 1),
+		"serve": Vector2i(0, 2), "sink": Vector2i(1, 2), "trash": Vector2i(2, 2),
+	}
+	var cell: Vector2i = station_cells[kind]
+	var source_size := Vector2(station_texture.get_width() / 3.0, station_texture.get_height() / 3.0)
+	var source := Rect2(Vector2(cell) * source_size, source_size)
+	var target_size := Vector2(92, 68)
+	draw_texture_rect_region(
+		station_texture,
+		Rect2(position - Vector2(target_size.x * 0.5, 48), target_size),
+		source
+	)
 	match kind:
-		"tomato", "lettuce", "fish":
-			_draw_food_icon(kind, position + Vector2(0, -12), 15)
 		"board":
-			draw_rect(Rect2(position + Vector2(-16, -19), Vector2(32, 13)), Color("#e6c58a"))
 			if not board.is_empty():
-				_draw_food_icon(str(board.get("kind")), position + Vector2(0, -14), 12)
+				_draw_food_icon(str(board.get("kind")), position + Vector2(1, -25), 12, str(board.get("state")))
 				if board.get("state") == "raw":
-					_draw_progress(position + Vector2(-20, 16), board_progress, GREEN)
+					_draw_progress(position + Vector2(-20, 22), board_progress, GREEN)
 		"pan":
-			draw_circle(position + Vector2(0, -12), 15, Color("#26373a"))
-			draw_line(position + Vector2(10, -5), position + Vector2(23, 2), INK, 5)
 			if not pan.is_empty():
-				_draw_food_icon("fish", position + Vector2(0, -12), 11, pan.get("state") == "burnt")
+				_draw_food_icon("fish", position + Vector2(-4, -26), 11, str(pan.get("state")))
 				var cook_ratio := clampf(pan_time / 7.2, 0.0, 1.0)
-				_draw_progress(position + Vector2(-20, 16), cook_ratio, RED if pan.get("state") == "burnt" else ORANGE)
+				_draw_progress(position + Vector2(-20, 22), cook_ratio, RED if pan.get("state") == "burnt" else ORANGE)
 				if pan.get("state") == "cooked":
 					for index in 3:
 						var steam_x := position.x - 8 + index * 8
-						draw_line(Vector2(steam_x, position.y - 29), Vector2(steam_x + sin(elapsed * 5 + index) * 2, position.y - 37), Color(0.8, 0.95, 0.9, 0.7), 1)
+						draw_line(Vector2(steam_x, position.y - 38), Vector2(steam_x + sin(elapsed * 5 + index) * 2, position.y - 47), Color(0.8, 0.95, 0.9, 0.7), 1)
 		"assembly":
-			_draw_plate(position + Vector2(0, -12), 25)
 			if ready_dish != "":
-				for index in _recipe_ingredients(ready_dish).size():
-					_draw_food_icon(_recipe_ingredients(ready_dish)[index], position + Vector2(-7 + index * 14, -13), 8)
+				_draw_food_icon(ready_dish, position + Vector2(0, -25), 15)
 			else:
+				if assembly_has_plate:
+					_draw_plate(position + Vector2(0, -25), 15)
 				for index in assembly.size():
-					_draw_food_icon(assembly[index], position + Vector2(-7 + index * 14, -13), 8)
-		"serve":
-			draw_rect(Rect2(position + Vector2(-22, -21), Vector2(44, 16)), Color("#f5d683"))
-			_draw_label("SERVE", position + Vector2(-20, -9), 9, INK)
+					_draw_food_icon(assembly[index], position + Vector2(-7 + index * 14, -26), 8, "chopped" if assembly[index] != "fish" else "cooked")
 		"sink":
-			draw_rect(Rect2(position + Vector2(-18, -21), Vector2(36, 17)), Color("#7fa4a4"))
-			draw_circle(position + Vector2(0, -13), 9, Color("#3f6a70"))
-			_draw_label(str(dirty_plates), position + Vector2(14, -7), 11, CREAM)
+			if dirty_plates > 0:
+				_draw_food_icon("dirty_plate", position + Vector2(-2, -25), 12)
+				_draw_label(str(dirty_plates), position + Vector2(19, -20), 11, CREAM)
 			if wash_progress > 0.0:
-				_draw_progress(position + Vector2(-20, 16), wash_progress / 1.25, TEAL)
-		"trash":
-			draw_rect(Rect2(position + Vector2(-11, -23), Vector2(22, 20)), Color("#52605a"))
-			draw_line(position + Vector2(-14, -22), position + Vector2(14, -22), INK, 3)
-	if kind in ["tomato", "lettuce", "fish"]:
-		_draw_label(kind.to_upper(), position + Vector2(-24, 21), 8, CREAM)
+				_draw_progress(position + Vector2(-20, 22), wash_progress / 1.25, TEAL)
 
 
 func _draw_player() -> void:
-	var bob := sin(elapsed * 15.0) * 1.5 if moving else sin(elapsed * 2.5) * 0.4
-	var lean := sin(elapsed * 15.0) * 0.03 if moving else 0.0
-	_draw_oval(player + Vector2(0, 21), Vector2(17, 6), SHADOW)
-	draw_set_transform(player, lean, Vector2(facing, 1.0))
-	draw_texture_rect(chef_texture, Rect2(Vector2(-20, -40 + bob), Vector2(40, 58)), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var frame_row := 0
+	if moving:
+		frame_row = 1 + int(floor(walk_cycle)) % 2
+	var bob := sin(walk_cycle * PI) * 1.1 if moving else sin(elapsed * 2.5) * 0.35
+	var shadow_width := 15.0 + minf(4.0, velocity.length() / PLAYER_SPEED * 3.0)
+	_draw_oval(player + Vector2(0, 21), Vector2(shadow_width, 5.5), SHADOW)
+	var cell_size := Vector2(chef_walk_texture.get_width() / 4.0, chef_walk_texture.get_height() / 3.0)
+	var source := Rect2(Vector2(facing_direction, frame_row) * cell_size, cell_size)
+	draw_texture_rect_region(
+		chef_walk_texture,
+		Rect2(player + Vector2(-29, -51 + bob), Vector2(58, 72)),
+		source
+	)
 	if not held.is_empty():
 		if held.get("kind") == "dish":
-			_draw_plate(player + Vector2(0, -49 + bob), 23)
-			for index in _recipe_ingredients(str(held.get("recipe"))).size():
-				_draw_food_icon(_recipe_ingredients(str(held.get("recipe")))[index], player + Vector2(-6 + index * 12, -50 + bob), 7)
+			_draw_food_icon(str(held.get("recipe")), player + Vector2(0, -48 + bob), 15)
 		else:
-			_draw_food_icon(str(held.get("kind")), player + Vector2(0, -49 + bob), 13, held.get("state") == "burnt")
+			_draw_food_icon(str(held.get("kind")), player + Vector2(0, -48 + bob), 13, str(held.get("state", "raw")))
 
 
 func _draw_oval(center: Vector2, radius: Vector2, color: Color) -> void:
@@ -704,34 +736,30 @@ func _draw_results() -> void:
 	_draw_button(Rect2(215, 270, 210, 46), "COOK AGAIN", ORANGE)
 
 
-func _draw_food_icon(kind: String, center: Vector2, radius: float, burnt := false) -> void:
-	var color := Color("#3b2922") if burnt else CREAM
-	match kind:
-		"tomato":
-			color = Color("#55312b") if burnt else RED
-			draw_circle(center, radius * 0.78, color)
-			draw_line(center + Vector2(-3, -radius * 0.65), center + Vector2(0, -radius), GREEN, 3)
-			draw_line(center + Vector2(3, -radius * 0.65), center + Vector2(0, -radius), GREEN, 3)
-		"lettuce":
-			color = Color("#4b4528") if burnt else GREEN
-			for offset in [Vector2(-5, 1), Vector2(4, 2), Vector2(0, -4)]:
-				draw_circle(center + offset * radius / 14.0, radius * 0.58, color)
-		"fish":
-			color = Color("#4d352d") if burnt else BLUE
-			var body := PackedVector2Array([
-				center + Vector2(-radius, 0), center + Vector2(-radius * 0.35, -radius * 0.52),
-				center + Vector2(radius * 0.55, -radius * 0.35), center + Vector2(radius, -radius * 0.7),
-				center + Vector2(radius * 0.88, 0), center + Vector2(radius, radius * 0.7),
-				center + Vector2(radius * 0.55, radius * 0.35), center + Vector2(-radius * 0.35, radius * 0.52),
-			])
-			draw_colored_polygon(body, color)
-			draw_circle(center + Vector2(-radius * 0.52, -1), maxf(1.0, radius * 0.1), INK)
+func _draw_food_icon(kind: String, center: Vector2, radius: float, state := "raw") -> void:
+	var cells := {
+		"tomato_raw": Vector2i(0, 0), "lettuce_raw": Vector2i(1, 0), "fish_raw": Vector2i(2, 0),
+		"plate_raw": Vector2i(3, 0), "tomato_chopped": Vector2i(0, 1),
+		"lettuce_chopped": Vector2i(1, 1), "fish_cooked": Vector2i(2, 1),
+		"dirty_plate_raw": Vector2i(3, 1), "salad_raw": Vector2i(0, 2),
+		"fish_plate_raw": Vector2i(1, 2), "fish_burnt": Vector2i(2, 2),
+		"plate_stack_raw": Vector2i(3, 2),
+	}
+	var lookup := kind + "_" + str(state)
+	if kind in ["salad", "fish_plate", "dirty_plate", "plate", "plate_stack"]:
+		lookup = kind + "_raw"
+	if not cells.has(lookup):
+		lookup = kind + "_raw"
+	if not cells.has(lookup):
+		return
+	var cell_size := Vector2(food_texture.get_width() / 4.0, food_texture.get_height() / 3.0)
+	var source := Rect2(Vector2(cells[lookup]) * cell_size, cell_size)
+	var target_size := Vector2(radius * 2.7, radius * 2.7)
+	draw_texture_rect_region(food_texture, Rect2(center - target_size * 0.5, target_size), source)
 
 
 func _draw_plate(center: Vector2, radius: float) -> void:
-	_draw_oval(center + Vector2(0, 2), Vector2(radius, radius * 0.48), Color("#d4c8a4"))
-	_draw_oval(center, Vector2(radius * 0.78, radius * 0.36), Color("#f7efd5"))
-	_draw_oval(center, Vector2(radius * 0.43, radius * 0.19), Color("#9eb5ad"))
+	_draw_food_icon("plate", center, radius)
 
 
 func _draw_progress(position: Vector2, value: float, color: Color) -> void:

@@ -16,6 +16,14 @@ func _run() -> void:
 	_expect(game.orders.size() == 1, "round begins with one guided order")
 	_expect(game.orders[0].recipe == "salad", "first order is a salad")
 	_expect(game.round_left == 125.0, "standard shift lasts 125 seconds")
+	game.joystick_value = Vector2.RIGHT
+	game._update_movement(0.1)
+	_expect(game.velocity.x > 0.0 and game.velocity.x < game.PLAYER_SPEED, "movement accelerates instead of snapping to full speed")
+	_expect(game.facing_direction == 3, "chef faces the direction of travel")
+	var moving_speed := game.velocity.length()
+	game.joystick_value = Vector2.ZERO
+	game._update_movement(0.05)
+	_expect(game.velocity.length() < moving_speed, "movement decelerates instead of stopping like a sliding cutout")
 
 	# Tomato: crate -> board -> chop -> assembly.
 	_move_and_interact(game, "tomato")
