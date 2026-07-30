@@ -2,6 +2,10 @@
 
 ## 2026-07-30
 
+- Added four new playable environments: rainy dock, Mediterranean courtyard, greenhouse market and neon rooftop.
+- Gave every level a different station layout and ingredient supply route.
+- Added onion, shrimp, mushroom and steak with new raw, prepared, cooked, burnt, supply and plated-dish artwork.
+- Added shrimp plates, mushroom bowls and steak plates to the cooking and order systems.
 - Fixed installed/PWA builds retaining an older game package after a deployment.
 - Added a five-level campaign with distinct goals, timers, order pressure and recipe patterns.
 - Added level selection, locked progression, persistent stars, next-level flow and clear win/fail results.

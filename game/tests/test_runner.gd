@@ -16,6 +16,7 @@ func _run() -> void:
 	game.open_level_select()
 	_expect(game.screen == game.Screen.LEVEL_SELECT, "campaign opens the level-select screen")
 	_expect(game.LEVELS.size() == 5, "campaign contains five levels")
+	_expect(game.kitchen_textures.size() == 5, "each level has its own environment texture")
 	game.start_game(false, 0)
 	_expect(game.orders.size() == 1, "round begins with one guided order")
 	_expect(game.orders[0].recipe == "salad", "first order is a salad")
@@ -69,6 +70,14 @@ func _run() -> void:
 	game._update_hold_actions(1.3)
 	_expect(game.dirty_plates == 0 and game.clean_plates == 2, "washing restores a clean plate")
 
+	# Level two changes environment layout and introduces the fish pan.
+	var diner_board_position: Vector2 = game.LEVEL_LAYOUTS[0].board
+	game.start_game(false, 1)
+	_expect(game.round_left == 110.0, "level two has a longer shift")
+	_expect(game.station_positions.board != diner_board_position, "level two rearranges the kitchen stations")
+	_expect(game.station_positions.has("fish") and game.station_positions.has("pan"), "dock level adds fish and cooking stations")
+	_expect(game._next_recipe() == "fish_plate", "level two introduces cooked fish orders")
+
 	# Fish cooks, then burns if ignored.
 	_move_and_interact(game, "fish")
 	_move_and_interact(game, "pan")
@@ -77,13 +86,37 @@ func _run() -> void:
 	game._update_pan(4.0)
 	_expect(game.pan.state == "burnt", "ignored fish burns")
 
-	# Each campaign level has distinct pacing and recipe pressure.
-	game.start_game(false, 1)
-	_expect(game.round_left == 110.0, "level two has a longer shift")
-	_expect(game._next_recipe() == "fish_plate", "level two introduces cooked fish orders")
+	# Later environments add new supplies, dishes, and unique layouts.
+	game.start_game(false, 2)
+	_expect(game.station_positions.has("shrimp"), "courtyard level introduces shrimp")
+	_expect(game.orders[0].recipe == "shrimp_plate", "courtyard begins with a shrimp recipe")
+	_move_and_interact(game, "shrimp")
+	_move_and_interact(game, "pan")
+	game._update_pan(3.5)
+	_expect(game.pan.kind == "shrimp" and game.pan.state == "cooked", "shrimp cooks in the pan")
+
+	game.start_game(false, 3)
+	_expect(game.station_positions.has("mushroom") and game.station_positions.has("onion"), "greenhouse introduces mushroom and onion")
+	_expect(game.orders[0].recipe == "mushroom_bowl", "greenhouse begins with its own recipe")
+	_expect(game._recipe_ingredients("mushroom_bowl") == ["mushroom", "onion"], "mushroom bowl uses its new ingredients")
+	_move_and_interact(game, "mushroom")
+	_move_and_interact(game, "pan")
+	game._update_pan(3.5)
+	_move_and_interact(game, "pan")
+	_move_and_interact(game, "assembly")
+	_move_and_interact(game, "onion")
+	_move_and_interact(game, "board")
+	game.action_held = true
+	game._update_hold_actions(1.1)
+	_move_and_interact(game, "board")
+	_move_and_interact(game, "assembly")
+	_expect(game.ready_dish == "mushroom_bowl", "new greenhouse ingredients assemble into their own dish")
+
 	game.start_game(true, 4)
 	_expect(game.round_left == 160.0, "easy campaign grants extra level time")
 	_expect(game.LEVELS[4].goal == 1450, "final level has the highest score goal")
+	_expect(game.station_positions.has("steak"), "rooftop level introduces steak")
+	_expect(game.orders[0].recipe == "steak_plate", "final shift begins with the rooftop recipe")
 	game.active_level = 0
 	game.unlocked_level = 1
 	game.level_stars = [0, 0, 0, 0, 0]

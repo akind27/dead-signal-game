@@ -8,6 +8,16 @@ const PLAYER_ACCELERATION := 680.0
 const PLAYER_FRICTION := 840.0
 const INTERACT_RANGE := 48.0
 const ROUND_SECONDS := 125.0
+const CHOPPABLE := ["tomato", "lettuce", "onion"]
+const COOKABLE := ["fish", "shrimp", "mushroom", "steak"]
+const INGREDIENTS := ["tomato", "lettuce", "fish", "onion", "shrimp", "mushroom", "steak"]
+const RECIPES := {
+	"salad": ["tomato", "lettuce"],
+	"fish_plate": ["fish", "tomato"],
+	"shrimp_plate": ["shrimp", "lettuce"],
+	"mushroom_bowl": ["mushroom", "onion"],
+	"steak_plate": ["steak", "tomato"],
+}
 const LEVELS := [
 	{
 		"name": "FIRST ORDERS", "subtitle": "LEARN THE DINER",
@@ -15,25 +25,58 @@ const LEVELS := [
 		"cadence": 13.0, "max_orders": 2, "recipes": ["salad"],
 	},
 	{
-		"name": "DINNER HEAT", "subtitle": "ADD HOT FISH",
+		"name": "HARBOR HEAT", "subtitle": "RAINY FISH DOCK",
 		"duration": 110.0, "goal": 650, "order_time": 43.0,
 		"cadence": 11.0, "max_orders": 3, "recipes": ["salad", "fish_plate"],
 	},
 	{
-		"name": "FISH FRIDAY", "subtitle": "MIND THE PAN",
+		"name": "SUNSET SHRIMP", "subtitle": "COURTYARD SERVICE",
 		"duration": 120.0, "goal": 850, "order_time": 39.0,
-		"cadence": 9.5, "max_orders": 3, "recipes": ["fish_plate", "salad", "fish_plate"],
+		"cadence": 9.5, "max_orders": 3, "recipes": ["shrimp_plate", "fish_plate", "shrimp_plate"],
 	},
 	{
-		"name": "RUSH HOUR", "subtitle": "KEEP THE COMBO",
+		"name": "GREENHOUSE", "subtitle": "MARKET NIGHT",
 		"duration": 125.0, "goal": 1100, "order_time": 36.0,
-		"cadence": 8.0, "max_orders": 4, "recipes": ["salad", "fish_plate"],
+		"cadence": 8.0, "max_orders": 4, "recipes": ["mushroom_bowl", "shrimp_plate"],
 	},
 	{
-		"name": "MIDNIGHT MAYHEM", "subtitle": "THE FINAL SHIFT",
+		"name": "ROOFTOP FEAST", "subtitle": "THE FINAL SHIFT",
 		"duration": 135.0, "goal": 1450, "order_time": 32.0,
-		"cadence": 6.8, "max_orders": 4, "recipes": ["fish_plate", "salad", "fish_plate", "salad"],
+		"cadence": 6.8, "max_orders": 4, "recipes": ["steak_plate", "mushroom_bowl", "shrimp_plate"],
 	},
+]
+const LEVEL_LAYOUTS := [
+	{
+		"tomato": Vector2(72, 126), "lettuce": Vector2(72, 206),
+		"board": Vector2(194, 119), "assembly": Vector2(454, 127),
+		"serve": Vector2(550, 88), "sink": Vector2(552, 222), "trash": Vector2(397, 292),
+	},
+	{
+		"fish": Vector2(76, 116), "tomato": Vector2(72, 205), "lettuce": Vector2(165, 292),
+		"board": Vector2(218, 108), "pan": Vector2(360, 111), "assembly": Vector2(486, 148),
+		"serve": Vector2(558, 86), "sink": Vector2(552, 239), "trash": Vector2(362, 294),
+	},
+	{
+		"shrimp": Vector2(76, 118), "lettuce": Vector2(72, 218),
+		"fish": Vector2(178, 294), "tomato": Vector2(288, 298),
+		"board": Vector2(220, 105), "pan": Vector2(365, 112), "assembly": Vector2(493, 145),
+		"serve": Vector2(560, 84), "sink": Vector2(554, 238), "trash": Vector2(410, 295),
+	},
+	{
+		"mushroom": Vector2(82, 115), "onion": Vector2(76, 214),
+		"shrimp": Vector2(183, 294), "lettuce": Vector2(294, 298),
+		"board": Vector2(229, 105), "pan": Vector2(385, 111), "assembly": Vector2(505, 146),
+		"serve": Vector2(563, 84), "sink": Vector2(555, 238), "trash": Vector2(420, 296),
+	},
+	{
+		"steak": Vector2(76, 112), "tomato": Vector2(72, 202), "mushroom": Vector2(78, 278),
+		"onion": Vector2(190, 298), "shrimp": Vector2(303, 298), "lettuce": Vector2(414, 298),
+		"board": Vector2(205, 106), "pan": Vector2(350, 108), "assembly": Vector2(482, 138),
+		"serve": Vector2(558, 84), "sink": Vector2(553, 225), "trash": Vector2(451, 276),
+	},
+]
+const LEVEL_STARTS := [
+	Vector2(317, 265), Vector2(315, 254), Vector2(330, 250), Vector2(320, 252), Vector2(325, 245),
 ]
 
 const CREAM := Color("#fff1c7")
@@ -96,21 +139,18 @@ var joystick_value := Vector2.ZERO
 var active_station := ""
 var rng := RandomNumberGenerator.new()
 
-var station_positions := {
-	"tomato": Vector2(72, 126),
-	"lettuce": Vector2(72, 206),
-	"fish": Vector2(168, 286),
-	"board": Vector2(194, 119),
-	"pan": Vector2(327, 102),
-	"assembly": Vector2(454, 127),
-	"serve": Vector2(550, 88),
-	"sink": Vector2(552, 222),
-	"trash": Vector2(397, 292),
-}
+var station_positions: Dictionary = LEVEL_LAYOUTS[0].duplicate()
 
-@onready var kitchen_texture: Texture2D = load("res://assets/art/diner-kitchen.png")
+@onready var kitchen_textures: Array = [
+	load("res://assets/art/diner-kitchen.png"),
+	load("res://assets/art/kitchen-dock.png"),
+	load("res://assets/art/kitchen-courtyard.png"),
+	load("res://assets/art/kitchen-greenhouse.png"),
+	load("res://assets/art/kitchen-rooftop.png"),
+]
 @onready var chef_walk_texture: Texture2D = load("res://assets/art/chef-walk-atlas.png")
 @onready var food_texture: Texture2D = load("res://assets/art/food-atlas.png")
+@onready var extra_food_texture: Texture2D = load("res://assets/art/ingredients-extra-atlas.png")
 @onready var station_texture: Texture2D = load("res://assets/art/stations-atlas.png")
 
 
@@ -134,7 +174,8 @@ func start_game(use_assist := false, level_index := -1) -> void:
 	if level_index >= 0:
 		active_level = clampi(level_index, 0, LEVELS.size() - 1)
 	var level: Dictionary = LEVELS[active_level]
-	player = Vector2(317, 265)
+	station_positions = LEVEL_LAYOUTS[active_level].duplicate()
+	player = LEVEL_STARTS[active_level]
 	velocity = Vector2.ZERO
 	move_vector = Vector2.ZERO
 	facing_direction = 0
@@ -252,7 +293,7 @@ func _update_pan(delta: float) -> void:
 	pan_time += delta * (0.82 if assist_mode else 1.0)
 	if pan.get("state") == "raw" and pan_time >= 3.4:
 		pan["state"] = "cooked"
-		_show_feedback("FISH READY!", ORANGE)
+		_show_feedback(str(pan.get("kind", "FOOD")).to_upper() + " READY!", ORANGE)
 	elif pan.get("state") == "cooked" and pan_time >= 7.2:
 		pan["state"] = "burnt"
 		combo = 1
@@ -430,12 +471,13 @@ func _dash() -> void:
 func _interact() -> void:
 	if screen != Screen.PLAYING or active_station.is_empty():
 		return
+	if active_station in INGREDIENTS:
+		if held.is_empty():
+			held = {"kind": active_station, "state": "raw"}
+			first_pickup = true
+			_show_feedback("GOT " + active_station.to_upper(), CREAM)
+		return
 	match active_station:
-		"tomato", "lettuce", "fish":
-			if held.is_empty():
-				held = {"kind": active_station, "state": "raw"}
-				first_pickup = true
-				_show_feedback("GOT " + active_station.to_upper(), CREAM)
 		"board":
 			_use_board()
 		"pan":
@@ -456,7 +498,7 @@ func _interact() -> void:
 
 
 func _use_board() -> void:
-	if board.is_empty() and not held.is_empty() and held.get("kind") in ["tomato", "lettuce"] and held.get("state") == "raw":
+	if board.is_empty() and not held.is_empty() and held.get("kind") in CHOPPABLE and held.get("state") == "raw":
 		board = held.duplicate()
 		held = {}
 		board_progress = 0.0
@@ -470,20 +512,20 @@ func _use_board() -> void:
 
 
 func _use_pan() -> void:
-	if pan.is_empty() and not held.is_empty() and held.get("kind") == "fish" and held.get("state") == "raw":
+	if pan.is_empty() and not held.is_empty() and held.get("kind") in COOKABLE and held.get("state") == "raw":
 		pan = held.duplicate()
 		held = {}
 		pan_time = 0.0
 	elif held.is_empty() and not pan.is_empty() and pan.get("state") == "cooked":
-		held = {"kind": "fish", "state": "cooked"}
+		held = pan.duplicate()
 		pan = {}
 		pan_time = 0.0
 	elif held.is_empty() and not pan.is_empty() and pan.get("state") == "burnt":
-		held = {"kind": "fish", "state": "burnt"}
+		held = pan.duplicate()
 		pan = {}
 		pan_time = 0.0
 	else:
-		_show_feedback("COOK FISH HERE", CREAM)
+		_show_feedback("COOK PROTEIN HERE", CREAM)
 
 
 func _use_assembly() -> void:
@@ -497,10 +539,10 @@ func _use_assembly() -> void:
 		_show_feedback("BRING PREPARED FOOD", CREAM)
 		return
 	var ingredient := ""
-	if held.get("kind") in ["tomato", "lettuce"] and held.get("state") == "chopped":
+	if held.get("kind") in CHOPPABLE and held.get("state") == "chopped":
 		ingredient = str(held.get("kind"))
-	elif held.get("kind") == "fish" and held.get("state") == "cooked":
-		ingredient = "fish"
+	elif held.get("kind") in COOKABLE and held.get("state") == "cooked":
+		ingredient = str(held.get("kind"))
 	if ingredient.is_empty():
 		_show_feedback("PREP IT FIRST", RED)
 		return
@@ -519,7 +561,7 @@ func _use_assembly() -> void:
 
 
 func _check_assembled_dish() -> void:
-	for recipe in ["salad", "fish_plate"]:
+	for recipe: String in RECIPES:
 		var needed := _recipe_ingredients(recipe)
 		if _same_ingredients(assembly, needed):
 			ready_dish = recipe
@@ -565,9 +607,14 @@ func _use_serve() -> void:
 
 
 func _recipe_ingredients(recipe: String) -> Array[String]:
-	if recipe == "fish_plate":
-		return ["fish", "tomato"]
-	return ["tomato", "lettuce"]
+	var ingredients: Array[String] = []
+	for ingredient in RECIPES.get(recipe, RECIPES["salad"]):
+		ingredients.append(str(ingredient))
+	return ingredients
+
+
+func _prepared_state_for(ingredient: String) -> String:
+	return "chopped" if ingredient in CHOPPABLE else "cooked"
 
 
 func _show_feedback(message: String, color: Color) -> void:
@@ -577,7 +624,7 @@ func _show_feedback(message: String, color: Color) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(kitchen_texture, Rect2(Vector2.ZERO, VIEW), false)
+	draw_texture_rect(kitchen_textures[active_level], Rect2(Vector2.ZERO, VIEW), false)
 	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.05, 0.055, 0.16))
 	if screen == Screen.MENU:
 		_draw_menu()
@@ -703,15 +750,25 @@ func _draw_station(kind: String, position: Vector2) -> void:
 		"board": Vector2i(0, 1), "pan": Vector2i(1, 1), "assembly": Vector2i(2, 1),
 		"serve": Vector2i(0, 2), "sink": Vector2i(1, 2), "trash": Vector2i(2, 2),
 	}
-	var cell: Vector2i = station_cells[kind]
-	var source_size := Vector2(station_texture.get_width() / 3.0, station_texture.get_height() / 3.0)
-	var source := Rect2(Vector2(cell) * source_size, source_size)
 	var target_size := Vector2(92, 68)
-	draw_texture_rect_region(
-		station_texture,
-		Rect2(position - Vector2(target_size.x * 0.5, 48), target_size),
-		source
-	)
+	if kind in ["onion", "shrimp", "mushroom", "steak"]:
+		var supply_columns := {"onion": 0, "shrimp": 1, "mushroom": 2, "steak": 3}
+		var extra_size := Vector2(extra_food_texture.get_width() / 4.0, extra_food_texture.get_height() / 4.0)
+		var extra_source := Rect2(Vector2(int(supply_columns[kind]), 3) * extra_size, extra_size)
+		draw_texture_rect_region(
+			extra_food_texture,
+			Rect2(position - Vector2(target_size.x * 0.5, 49), target_size),
+			extra_source
+		)
+	else:
+		var cell: Vector2i = station_cells[kind]
+		var source_size := Vector2(station_texture.get_width() / 3.0, station_texture.get_height() / 3.0)
+		var source := Rect2(Vector2(cell) * source_size, source_size)
+		draw_texture_rect_region(
+			station_texture,
+			Rect2(position - Vector2(target_size.x * 0.5, 48), target_size),
+			source
+		)
 	match kind:
 		"board":
 			if not board.is_empty():
@@ -720,7 +777,7 @@ func _draw_station(kind: String, position: Vector2) -> void:
 					_draw_progress(position + Vector2(-20, 22), board_progress, GREEN)
 		"pan":
 			if not pan.is_empty():
-				_draw_food_icon("fish", position + Vector2(-4, -26), 11, str(pan.get("state")))
+				_draw_food_icon(str(pan.get("kind")), position + Vector2(-4, -26), 11, str(pan.get("state")))
 				var cook_ratio := clampf(pan_time / 7.2, 0.0, 1.0)
 				_draw_progress(position + Vector2(-20, 22), cook_ratio, RED if pan.get("state") == "burnt" else ORANGE)
 				if pan.get("state") == "cooked":
@@ -734,7 +791,12 @@ func _draw_station(kind: String, position: Vector2) -> void:
 				if assembly_has_plate:
 					_draw_plate(position + Vector2(0, -25), 15)
 				for index in assembly.size():
-					_draw_food_icon(assembly[index], position + Vector2(-7 + index * 14, -26), 8, "chopped" if assembly[index] != "fish" else "cooked")
+					_draw_food_icon(
+						assembly[index],
+						position + Vector2(-7 + index * 14, -26),
+						8,
+						_prepared_state_for(assembly[index])
+					)
 		"sink":
 			if dirty_plates > 0:
 				_draw_food_icon("dirty_plate", position + Vector2(-2, -25), 12)
@@ -788,9 +850,9 @@ func _draw_controls() -> void:
 func _action_label() -> String:
 	if active_station.is_empty():
 		return "ACTION"
+	if active_station in INGREDIENTS:
+		return "PICK"
 	match active_station:
-		"tomato", "lettuce", "fish":
-			return "PICK"
 		"board":
 			if board.get("state", "") == "raw" and held.is_empty():
 				return "HOLD"
@@ -829,21 +891,21 @@ func _guide_target() -> Dictionary:
 	if ready_dish != "":
 		return {"station": "assembly", "text": "PICK UP THE DISH"}
 	if not held.is_empty():
-		if held.get("kind") == "fish":
+		if held.get("kind") in COOKABLE:
 			if held.get("state") == "raw":
-				return {"station": "pan", "text": "PUT FISH IN THE PAN"}
+				return {"station": "pan", "text": "COOK " + str(held.get("kind")).to_upper()}
 			if held.get("state") == "cooked":
 				return {"station": "assembly", "text": "ADD IT TO THE PLATE"}
 			return {"station": "trash", "text": "THROW BURNT FOOD AWAY"}
-		if held.get("state") == "raw":
+		if held.get("kind") in CHOPPABLE and held.get("state") == "raw":
 			return {"station": "board", "text": "PUT IT ON THE BOARD"}
 		return {"station": "assembly", "text": "ADD IT TO THE PLATE"}
 	if not board.is_empty():
 		return {"station": "board", "text": "HOLD ACTION TO CHOP" if board.get("state") == "raw" else "PICK IT UP"}
 	if not pan.is_empty():
 		if pan.get("state") == "raw":
-			return {"station": "pan", "text": "WAIT FOR THE FISH"}
-		return {"station": "pan", "text": "PICK UP THE FISH"}
+			return {"station": "pan", "text": "WAIT FOR " + str(pan.get("kind")).to_upper()}
+		return {"station": "pan", "text": "PICK IT UP"}
 	var needed: Array[String] = ["tomato", "lettuce"]
 	if not orders.is_empty():
 		needed = _recipe_ingredients(str(orders[0].get("recipe", "salad")))
@@ -877,7 +939,7 @@ func _draw_results() -> void:
 
 
 func _draw_food_icon(kind: String, center: Vector2, radius: float, state := "raw") -> void:
-	var cells := {
+	var base_cells := {
 		"tomato_raw": Vector2i(0, 0), "lettuce_raw": Vector2i(1, 0), "fish_raw": Vector2i(2, 0),
 		"plate_raw": Vector2i(3, 0), "tomato_chopped": Vector2i(0, 1),
 		"lettuce_chopped": Vector2i(1, 1), "fish_cooked": Vector2i(2, 1),
@@ -885,17 +947,33 @@ func _draw_food_icon(kind: String, center: Vector2, radius: float, state := "raw
 		"fish_plate_raw": Vector2i(1, 2), "fish_burnt": Vector2i(2, 2),
 		"plate_stack_raw": Vector2i(3, 2),
 	}
+	var extra_cells := {
+		"onion_raw": Vector2i(0, 0), "shrimp_raw": Vector2i(1, 0),
+		"mushroom_raw": Vector2i(2, 0), "steak_raw": Vector2i(3, 0),
+		"onion_chopped": Vector2i(0, 1), "shrimp_cooked": Vector2i(1, 1),
+		"mushroom_cooked": Vector2i(2, 1), "steak_cooked": Vector2i(3, 1),
+		"shrimp_plate_raw": Vector2i(0, 2), "mushroom_bowl_raw": Vector2i(1, 2),
+		"steak_plate_raw": Vector2i(2, 2), "burnt_food_raw": Vector2i(3, 2),
+	}
 	var lookup := kind + "_" + str(state)
-	if kind in ["salad", "fish_plate", "dirty_plate", "plate", "plate_stack"]:
+	if kind in RECIPES or kind in ["dirty_plate", "plate", "plate_stack"]:
 		lookup = kind + "_raw"
-	if not cells.has(lookup):
-		lookup = kind + "_raw"
-	if not cells.has(lookup):
+	if state == "burnt" and kind in ["shrimp", "mushroom", "steak"]:
+		lookup = "burnt_food_raw"
+	if base_cells.has(lookup):
+		var base_size := Vector2(food_texture.get_width() / 4.0, food_texture.get_height() / 3.0)
+		var base_source := Rect2(Vector2(base_cells[lookup]) * base_size, base_size)
+		var base_target := Vector2(radius * 2.7, radius * 2.7)
+		draw_texture_rect_region(food_texture, Rect2(center - base_target * 0.5, base_target), base_source)
 		return
-	var cell_size := Vector2(food_texture.get_width() / 4.0, food_texture.get_height() / 3.0)
-	var source := Rect2(Vector2(cells[lookup]) * cell_size, cell_size)
+	if not extra_cells.has(lookup):
+		lookup = kind + "_raw"
+	if not extra_cells.has(lookup):
+		return
+	var cell_size := Vector2(extra_food_texture.get_width() / 4.0, extra_food_texture.get_height() / 4.0)
+	var source := Rect2(Vector2(extra_cells[lookup]) * cell_size, cell_size)
 	var target_size := Vector2(radius * 2.7, radius * 2.7)
-	draw_texture_rect_region(food_texture, Rect2(center - target_size * 0.5, target_size), source)
+	draw_texture_rect_region(extra_food_texture, Rect2(center - target_size * 0.5, target_size), source)
 
 
 func _draw_plate(center: Vector2, radius: float) -> void:
