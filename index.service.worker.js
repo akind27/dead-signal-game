@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1785385947|1688038';
+const CACHE_VERSION = '1785394005|1503589';
 /** @type {string} */
 const CACHE_PREFIX = 'Midnight Diner R-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
