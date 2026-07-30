@@ -2,6 +2,8 @@
 
 ## 2026-07-30
 
+- Added a five-level campaign with distinct goals, timers, order pressure and recipe patterns.
+- Added level selection, locked progression, persistent stars, next-level flow and clear win/fail results.
 - Replaced placeholder food drawings with a polished 12-sprite ingredient, preparation-state and plated-dish atlas.
 - Replaced generic counters with nine detailed isometric produce, prep, cooking, plating, serving, washing and trash stations.
 - Added a 12-frame, four-direction chef walk cycle with acceleration, braking, dash momentum and correct depth sorting around stations.

@@ -12,10 +12,18 @@ func _run() -> void:
 	var game: KitchenGame = scene.instantiate()
 	root.add_child(game)
 	await process_frame
-	game.start_game()
+	game.unlocked_level = 1
+	game.open_level_select()
+	_expect(game.screen == game.Screen.LEVEL_SELECT, "campaign opens the level-select screen")
+	_expect(game.LEVELS.size() == 5, "campaign contains five levels")
+	game.start_game(false, 0)
 	_expect(game.orders.size() == 1, "round begins with one guided order")
 	_expect(game.orders[0].recipe == "salad", "first order is a salad")
-	_expect(game.round_left == 125.0, "standard shift lasts 125 seconds")
+	_expect(game.round_left == 90.0, "level one uses its own shift duration")
+	_expect(game.LEVELS[0].goal == 350, "level one exposes a clear score goal")
+	_expect(game._stars_for_score(349, 350) == 0, "score below the goal earns no stars")
+	_expect(game._stars_for_score(350, 350) == 1, "reaching the goal earns one star")
+	_expect(game._stars_for_score(578, 350) == 3, "high score earns three stars")
 	game.joystick_value = Vector2.RIGHT
 	game._update_movement(0.1)
 	_expect(game.velocity.x > 0.0 and game.velocity.x < game.PLAYER_SPEED, "movement accelerates instead of snapping to full speed")
@@ -69,8 +77,24 @@ func _run() -> void:
 	game._update_pan(4.0)
 	_expect(game.pan.state == "burnt", "ignored fish burns")
 
+	# Each campaign level has distinct pacing and recipe pressure.
+	game.start_game(false, 1)
+	_expect(game.round_left == 110.0, "level two has a longer shift")
+	_expect(game._next_recipe() == "fish_plate", "level two introduces cooked fish orders")
+	game.start_game(true, 4)
+	_expect(game.round_left == 160.0, "easy campaign grants extra level time")
+	_expect(game.LEVELS[4].goal == 1450, "final level has the highest score goal")
+	game.active_level = 0
+	game.unlocked_level = 1
+	game.level_stars = [0, 0, 0, 0, 0]
+	game.score = 350
+	game._finish_round()
+	_expect(game.level_passed, "reaching the goal clears the level")
+	_expect(game.unlocked_level == 2, "clearing a level unlocks the next shift")
+	_expect(game.level_stars[0] == 1, "earned stars persist per level")
+
 	if failures.is_empty():
-		print("PASS: kitchen loop, scoring, dishes, and burn state")
+		print("PASS: five levels, progression rules, movement, and full kitchen loop")
 		quit(0)
 	else:
 		for failure in failures:

@@ -8,6 +8,33 @@ const PLAYER_ACCELERATION := 680.0
 const PLAYER_FRICTION := 840.0
 const INTERACT_RANGE := 48.0
 const ROUND_SECONDS := 125.0
+const LEVELS := [
+	{
+		"name": "FIRST ORDERS", "subtitle": "LEARN THE DINER",
+		"duration": 90.0, "goal": 350, "order_time": 48.0,
+		"cadence": 13.0, "max_orders": 2, "recipes": ["salad"],
+	},
+	{
+		"name": "DINNER HEAT", "subtitle": "ADD HOT FISH",
+		"duration": 110.0, "goal": 650, "order_time": 43.0,
+		"cadence": 11.0, "max_orders": 3, "recipes": ["salad", "fish_plate"],
+	},
+	{
+		"name": "FISH FRIDAY", "subtitle": "MIND THE PAN",
+		"duration": 120.0, "goal": 850, "order_time": 39.0,
+		"cadence": 9.5, "max_orders": 3, "recipes": ["fish_plate", "salad", "fish_plate"],
+	},
+	{
+		"name": "RUSH HOUR", "subtitle": "KEEP THE COMBO",
+		"duration": 125.0, "goal": 1100, "order_time": 36.0,
+		"cadence": 8.0, "max_orders": 4, "recipes": ["salad", "fish_plate"],
+	},
+	{
+		"name": "MIDNIGHT MAYHEM", "subtitle": "THE FINAL SHIFT",
+		"duration": 135.0, "goal": 1450, "order_time": 32.0,
+		"cadence": 6.8, "max_orders": 4, "recipes": ["fish_plate", "salad", "fish_plate", "salad"],
+	},
+]
 
 const CREAM := Color("#fff1c7")
 const INK := Color("#102328")
@@ -20,7 +47,7 @@ const WOOD := Color("#714027")
 const WOOD_TOP := Color("#aa6840")
 const SHADOW := Color(0.02, 0.04, 0.05, 0.72)
 
-enum Screen { MENU, PLAYING, RESULTS }
+enum Screen { MENU, LEVEL_SELECT, PLAYING, RESULTS }
 
 var screen := Screen.MENU
 var assist_mode := false
@@ -40,6 +67,10 @@ var combo := 1
 var served := 0
 var missed := 0
 var best_score := 0
+var active_level := 0
+var unlocked_level := 1
+var level_stars: Array[int] = [0, 0, 0, 0, 0]
+var level_passed := false
 var clean_plates := 2
 var dirty_plates := 0
 var wash_progress := 0.0
@@ -91,9 +122,18 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func start_game(use_assist := false) -> void:
+func open_level_select(use_assist := false) -> void:
+	screen = Screen.LEVEL_SELECT
+	assist_mode = use_assist
+	queue_redraw()
+
+
+func start_game(use_assist := false, level_index := -1) -> void:
 	screen = Screen.PLAYING
 	assist_mode = use_assist
+	if level_index >= 0:
+		active_level = clampi(level_index, 0, LEVELS.size() - 1)
+	var level: Dictionary = LEVELS[active_level]
 	player = Vector2(317, 265)
 	velocity = Vector2.ZERO
 	move_vector = Vector2.ZERO
@@ -116,12 +156,13 @@ func start_game(use_assist := false) -> void:
 	board_progress = 0.0
 	pan_time = 0.0
 	elapsed = 0.0
-	round_left = 150.0 if assist_mode else ROUND_SECONDS
-	next_order_in = 10.0
+	round_left = float(level["duration"]) + (25.0 if assist_mode else 0.0)
+	next_order_in = float(level["cadence"])
 	first_delivery = false
 	first_pickup = false
+	level_passed = false
 	order_serial = 0
-	_spawn_order("salad", 54.0 if assist_mode else 42.0)
+	_spawn_order(str(level["recipes"][0]), float(level["order_time"]) + (10.0 if assist_mode else 0.0))
 	queue_redraw()
 
 
@@ -221,6 +262,7 @@ func _update_pan(delta: float) -> void:
 func _update_orders(delta: float) -> void:
 	if not first_pickup:
 		return
+	var level: Dictionary = LEVELS[active_level]
 	round_left -= delta
 	for order in orders:
 		order["time"] = float(order["time"]) - delta
@@ -235,18 +277,19 @@ func _update_orders(delta: float) -> void:
 		return
 	if first_delivery:
 		next_order_in -= delta
-		if next_order_in <= 0.0 and orders.size() < (3 if assist_mode else 4):
-			_spawn_order("fish_plate" if order_serial % 2 == 0 else "salad")
-			next_order_in = 12.0 if assist_mode else 9.0
+		var order_limit := int(level["max_orders"]) - (1 if assist_mode and int(level["max_orders"]) > 2 else 0)
+		if next_order_in <= 0.0 and orders.size() < order_limit:
+			_spawn_order(_next_recipe())
+			next_order_in = float(level["cadence"]) + (2.5 if assist_mode else 0.0)
 	if orders.is_empty():
-		_spawn_order("salad" if order_serial % 2 == 0 else "fish_plate")
+		_spawn_order(_next_recipe())
 
 
 func _spawn_order(recipe: String, override_time := -1.0) -> void:
 	order_serial += 1
 	var duration := override_time
 	if duration < 0.0:
-		duration = 48.0 if assist_mode else (37.0 if recipe == "salad" else 42.0)
+		duration = float(LEVELS[active_level]["order_time"]) + (9.0 if assist_mode else 0.0)
 	orders.append({
 		"id": order_serial,
 		"recipe": recipe,
@@ -255,12 +298,36 @@ func _spawn_order(recipe: String, override_time := -1.0) -> void:
 	})
 
 
+func _next_recipe() -> String:
+	var recipes: Array = LEVELS[active_level]["recipes"]
+	return str(recipes[order_serial % recipes.size()])
+
+
 func _finish_round() -> void:
 	screen = Screen.RESULTS
 	best_score = maxi(best_score, score)
+	level_passed = score >= int(LEVELS[active_level]["goal"])
+	if level_passed:
+		var earned_stars := _stars_for_score(score, int(LEVELS[active_level]["goal"]))
+		level_stars[active_level] = maxi(level_stars[active_level], earned_stars)
+		unlocked_level = mini(LEVELS.size(), maxi(unlocked_level, active_level + 2))
 	var file := FileAccess.open("user://midnight_diner_save.json", FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({"best_score": best_score}))
+		file.store_string(JSON.stringify({
+			"best_score": best_score,
+			"unlocked_level": unlocked_level,
+			"level_stars": level_stars,
+		}))
+
+
+func _stars_for_score(value: int, goal: int) -> int:
+	if value < goal:
+		return 0
+	if value >= int(goal * 1.65):
+		return 3
+	if value >= int(goal * 1.3):
+		return 2
+	return 1
 
 
 func _load_best() -> void:
@@ -272,6 +339,11 @@ func _load_best() -> void:
 	var decoded = JSON.parse_string(file.get_as_text())
 	if decoded is Dictionary:
 		best_score = int(decoded.get("best_score", 0))
+		unlocked_level = clampi(int(decoded.get("unlocked_level", 1)), 1, LEVELS.size())
+		var saved_stars = decoded.get("level_stars", [])
+		if saved_stars is Array:
+			for index in mini(saved_stars.size(), level_stars.size()):
+				level_stars[index] = clampi(int(saved_stars[index]), 0, 3)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -294,12 +366,27 @@ func _unhandled_input(event: InputEvent) -> void:
 func _handle_tap(position: Vector2) -> void:
 	if screen == Screen.MENU:
 		if Rect2(213, 234, 214, 48).has_point(position):
-			start_game(false)
+			open_level_select(false)
 		elif Rect2(246, 292, 148, 31).has_point(position):
-			start_game(true)
+			open_level_select(true)
+	elif screen == Screen.LEVEL_SELECT:
+		for index in LEVELS.size():
+			if _level_card_rect(index).has_point(position):
+				if index < unlocked_level:
+					start_game(assist_mode, index)
+				else:
+					_show_feedback("CLEAR THE PREVIOUS LEVEL", RED)
+				return
+		if Rect2(20, 307, 92, 32).has_point(position):
+			screen = Screen.MENU
 	elif screen == Screen.RESULTS:
-		if Rect2(215, 270, 210, 46).has_point(position):
-			start_game(assist_mode)
+		if Rect2(215, 257, 210, 42).has_point(position):
+			if level_passed and active_level + 1 < LEVELS.size():
+				start_game(assist_mode, active_level + 1)
+			else:
+				start_game(assist_mode, active_level)
+		elif Rect2(241, 306, 158, 28).has_point(position):
+			open_level_select(assist_mode)
 	elif screen == Screen.PLAYING:
 		if position.distance_to(Vector2(568, 289)) < 47:
 			action_held = true
@@ -473,7 +560,7 @@ func _use_serve() -> void:
 	if not first_delivery:
 		first_delivery = true
 		next_order_in = 3.0
-		_spawn_order("fish_plate")
+		_spawn_order(_next_recipe())
 	_show_feedback("SERVED! +" + str(earned * (combo - 1)), GREEN)
 
 
@@ -494,6 +581,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.05, 0.055, 0.16))
 	if screen == Screen.MENU:
 		_draw_menu()
+	elif screen == Screen.LEVEL_SELECT:
+		_draw_level_select()
 	elif screen == Screen.RESULTS:
 		_draw_kitchen()
 		_draw_results()
@@ -507,10 +596,50 @@ func _draw_menu() -> void:
 	draw_rect(Rect2(107, 45, 426, 278), ORANGE, false, 3.0)
 	_draw_centered("MIDNIGHT", Rect2(120, 64, 400, 42), 34, CREAM)
 	_draw_centered("DINER RUSH", Rect2(120, 101, 400, 50), 42, ORANGE)
-	_draw_centered("CHOP  •  COOK  •  SERVE", Rect2(120, 162, 400, 24), 14, TEAL)
-	_draw_button(Rect2(213, 234, 214, 48), "START SHIFT", ORANGE)
-	_draw_button(Rect2(246, 292, 148, 31), "EASY MODE", TEAL, 13)
-	_draw_centered("WASD / ARROWS + SPACE", Rect2(160, 202, 320, 20), 11, Color("#b6c9bd"))
+	_draw_centered("5 LEVEL COOKING CAMPAIGN", Rect2(120, 162, 400, 24), 14, TEAL)
+	_draw_button(Rect2(213, 234, 214, 48), "CHOOSE LEVEL", ORANGE)
+	_draw_button(Rect2(246, 292, 148, 31), "EASY CAMPAIGN", TEAL, 12)
+	_draw_centered("CHOP  •  COOK  •  SERVE", Rect2(160, 202, 320, 20), 11, Color("#b6c9bd"))
+
+
+func _draw_level_select() -> void:
+	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.06, 0.07, 0.80))
+	_draw_centered("CHOOSE YOUR SHIFT", Rect2(90, 20, 460, 39), 27, CREAM)
+	_draw_centered(
+		"EASY MODE — MORE TIME, FEWER ORDERS" if assist_mode else "CLEAR A SHIFT TO UNLOCK THE NEXT",
+		Rect2(100, 57, 440, 20), 10, TEAL
+	)
+	for index in LEVELS.size():
+		_draw_level_card(index, _level_card_rect(index))
+	_draw_button(Rect2(20, 307, 92, 32), "BACK", TEAL, 11)
+	if feedback_time > 0.0:
+		_draw_centered(feedback, Rect2(155, 329, 330, 22), 11, feedback_color)
+
+
+func _level_card_rect(index: int) -> Rect2:
+	if index < 3:
+		return Rect2(43 + index * 190, 88, 174, 92)
+	return Rect2(138 + (index - 3) * 190, 196, 174, 92)
+
+
+func _draw_level_card(index: int, rect: Rect2) -> void:
+	var level: Dictionary = LEVELS[index]
+	var unlocked := index < unlocked_level
+	var fill := Color(0.04, 0.14, 0.145, 0.96) if unlocked else Color(0.035, 0.07, 0.075, 0.96)
+	var border := ORANGE if unlocked else Color("#405353")
+	draw_rect(rect, fill)
+	draw_rect(rect, border, false, 2.0)
+	draw_circle(rect.position + Vector2(25, 24), 15, ORANGE if unlocked else Color("#405353"))
+	_draw_centered(str(index + 1) if unlocked else "×", Rect2(rect.position + Vector2(10, 9), Vector2(30, 30)), 16, INK if unlocked else CREAM)
+	_draw_label(str(level["name"]), rect.position + Vector2(48, 24), 12, CREAM if unlocked else Color("#71807d"))
+	_draw_label(str(level["subtitle"]), rect.position + Vector2(13, 50), 8, TEAL if unlocked else Color("#53615e"))
+	_draw_label("GOAL " + str(level["goal"]), rect.position + Vector2(13, 72), 10, CREAM if unlocked else Color("#53615e"))
+	for star_index in 3:
+		_draw_star(
+			rect.position + Vector2(117 + star_index * 18, 69),
+			7,
+			ORANGE if star_index < level_stars[index] else Color("#344946")
+		)
 
 
 func _draw_kitchen() -> void:
@@ -539,9 +668,13 @@ func _draw_top_hud() -> void:
 	draw_rect(Rect2(0, 0, 640, 48), Color(0.02, 0.08, 0.085, 0.96))
 	draw_line(Vector2(0, 47), Vector2(640, 47), ORANGE, 2.0)
 	_draw_label("TIME", Vector2(10, 9), 9, TEAL)
+	_draw_label("L" + str(active_level + 1), Vector2(43, 9), 9, ORANGE)
 	_draw_label("%02d" % int(ceil(round_left)), Vector2(9, 33), 22, CREAM)
-	_draw_label("SCORE", Vector2(566, 9), 9, TEAL)
-	_draw_label("%04d" % score, Vector2(561, 33), 19, CREAM)
+	_draw_label("SCORE / GOAL", Vector2(557, 9), 8, TEAL)
+	_draw_centered(
+		"%04d/%d" % [score, int(LEVELS[active_level]["goal"])],
+		Rect2(535, 17, 104, 28), 14, CREAM
+	)
 	var x := 66.0
 	for order in orders:
 		_draw_order_card(order, Vector2(x, 5))
@@ -711,7 +844,9 @@ func _guide_target() -> Dictionary:
 		if pan.get("state") == "raw":
 			return {"station": "pan", "text": "WAIT FOR THE FISH"}
 		return {"station": "pan", "text": "PICK UP THE FISH"}
-	var needed := _recipe_ingredients(str(orders[0].get("recipe", "salad"))) if not orders.is_empty() else ["tomato", "lettuce"]
+	var needed: Array[String] = ["tomato", "lettuce"]
+	if not orders.is_empty():
+		needed = _recipe_ingredients(str(orders[0].get("recipe", "salad")))
 	for ingredient in needed:
 		if ingredient not in assembly:
 			return {"station": ingredient, "text": "PICK UP " + ingredient.to_upper()}
@@ -720,20 +855,25 @@ func _guide_target() -> Dictionary:
 
 func _draw_results() -> void:
 	draw_rect(Rect2(Vector2.ZERO, VIEW), Color(0.02, 0.06, 0.07, 0.76))
-	draw_rect(Rect2(164, 61, 312, 265), Color(0.03, 0.11, 0.115, 0.97))
-	draw_rect(Rect2(164, 61, 312, 265), ORANGE, false, 3)
-	_draw_centered("SHIFT COMPLETE", Rect2(178, 78, 284, 34), 25, CREAM)
-	var stars := 1
-	if score >= 650:
-		stars = 2
-	if score >= 1050:
-		stars = 3
+	draw_rect(Rect2(164, 47, 312, 296), Color(0.03, 0.11, 0.115, 0.97))
+	draw_rect(Rect2(164, 47, 312, 296), GREEN if level_passed else RED, false, 3)
+	_draw_centered("LEVEL CLEAR!" if level_passed else "SHIFT FAILED", Rect2(178, 61, 284, 34), 25, CREAM)
+	_draw_centered(
+		"LEVEL " + str(active_level + 1) + " — " + str(LEVELS[active_level]["name"]),
+		Rect2(178, 95, 284, 20), 10, TEAL
+	)
+	var stars := _stars_for_score(score, int(LEVELS[active_level]["goal"]))
 	for index in 3:
-		_draw_star(Vector2(275 + index * 45, 140), 17, ORANGE if index < stars else Color("#3b514d"))
-	_draw_centered("SCORE  " + str(score), Rect2(190, 174, 260, 28), 20, TEAL)
-	_draw_centered("SERVED " + str(served) + "    MISSED " + str(missed), Rect2(190, 207, 260, 20), 12, CREAM)
-	_draw_centered("BEST  " + str(best_score), Rect2(190, 231, 260, 18), 11, Color("#b9c9b9"))
-	_draw_button(Rect2(215, 270, 210, 46), "COOK AGAIN", ORANGE)
+		_draw_star(Vector2(275 + index * 45, 137), 17, ORANGE if index < stars else Color("#3b514d"))
+	_draw_centered("SCORE  " + str(score) + " / " + str(LEVELS[active_level]["goal"]), Rect2(190, 165, 260, 28), 18, TEAL)
+	_draw_centered("SERVED " + str(served) + "    MISSED " + str(missed), Rect2(190, 199, 260, 20), 11, CREAM)
+	_draw_centered(
+		"NEXT SHIFT UNLOCKED" if level_passed and active_level + 1 < LEVELS.size() else ("ALL LEVELS CLEARED" if level_passed else "REACH THE GOAL TO ADVANCE"),
+		Rect2(184, 224, 272, 18), 10, GREEN if level_passed else RED
+	)
+	var primary_text := "NEXT LEVEL" if level_passed and active_level + 1 < LEVELS.size() else "RETRY LEVEL"
+	_draw_button(Rect2(215, 257, 210, 42), primary_text, ORANGE)
+	_draw_button(Rect2(241, 306, 158, 28), "LEVEL SELECT", TEAL, 10)
 
 
 func _draw_food_icon(kind: String, center: Vector2, radius: float, state := "raw") -> void:
