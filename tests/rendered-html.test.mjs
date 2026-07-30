@@ -49,6 +49,16 @@ test("includes the exported game entrypoint", async () => {
   await access(new URL("../public/game/index.html", import.meta.url));
 });
 
+test("PWA updates replace stale installed game builds", async () => {
+  const worker = await readFile(
+    join(root, "public", "game", "index.service.worker.js"),
+    "utf8",
+  );
+  assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(worker, /self\.clients\.claim\(\)/);
+  assert.match(worker, /client\.navigate\(client\.url\)/);
+});
+
 test("production chunks reassemble to the exact Godot runtime", async () => {
   const source = await readFile(join(root, "public", "game", "index.wasm"));
   const first = await readFile(join(root, "dist", "client", "game", "index.wasm.part0"));

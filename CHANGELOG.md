@@ -2,6 +2,7 @@
 
 ## 2026-07-30
 
+- Fixed installed/PWA builds retaining an older game package after a deployment.
 - Added a five-level campaign with distinct goals, timers, order pressure and recipe patterns.
 - Added level selection, locked progression, persistent stars, next-level flow and clear win/fail results.
 - Replaced placeholder food drawings with a polished 12-sprite ingredient, preparation-state and plated-dish atlas.
