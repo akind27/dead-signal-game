@@ -4,11 +4,13 @@
 
 The player should understand the kitchen by looking at it: crates hold recognizable food, the board chops vegetables, the pan cooks fish, the white plate assembles meals, the hatch serves, and the sink washes.
 
-## Round
+## Campaign and round
 
-A standard shift lasts 125 seconds after the first ingredient is picked up. The first salad order pauses the clock and uses an animated arrow. Subsequent orders overlap and alternate between salad and fish plate. Faster delivery increases score; consecutive deliveries increase the multiplier. Missed orders and burnt food reset it.
+The ten-level campaign moves through a diner, dock, courtyard, greenhouse, rooftop, ferry, bazaar, ice lodge, night train and skyship. Every level rearranges its ingredients and workstations. The last five add a readable environmental complication: swaying or moving counters, crossing carts, ice momentum, train lurches, or wind.
 
-Easy mode extends the shift to 150 seconds, slows food/order timers, and speeds chopping and washing.
+Each shift begins with one guided order and pauses the clock until the first ingredient is collected. Later orders overlap. Faster delivery increases score; consecutive deliveries increase the multiplier. Missed orders, burnt food and dropped food reset it. Moving carts use marked danger lanes; an impact knocks the chef back and discards anything being carried.
+
+Easy mode adds 25 seconds, slows food/order timers, and speeds chopping and washing.
 
 ## Originality
 

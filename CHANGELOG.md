@@ -2,12 +2,17 @@
 
 ## 2026-07-30
 
+- Expanded the campaign from five to ten levels with ferry, desert bazaar, ice lodge, night train and stormy skyship environments.
+- Added animated preparation furniture, visible danger lanes and moving service-cart hazards to levels 6–10.
+- Added deck sway, slippery momentum, rhythmic train lurches and gale-force wind that physically affect the chef.
+- Added collision consequences: moving carts knock the chef back and drop carried ingredients or completed dishes.
+- Rebuilt level selection as a readable ten-card campaign grid with each late-level hazard named before play.
 - Added four new playable environments: rainy dock, Mediterranean courtyard, greenhouse market and neon rooftop.
 - Gave every level a different station layout and ingredient supply route.
 - Added onion, shrimp, mushroom and steak with new raw, prepared, cooked, burnt, supply and plated-dish artwork.
 - Added shrimp plates, mushroom bowls and steak plates to the cooking and order systems.
 - Fixed installed/PWA builds retaining an older game package after a deployment.
-- Added a five-level campaign with distinct goals, timers, order pressure and recipe patterns.
+- Added the original five-level campaign with distinct goals, timers, order pressure and recipe patterns.
 - Added level selection, locked progression, persistent stars, next-level flow and clear win/fail results.
 - Replaced placeholder food drawings with a polished 12-sprite ingredient, preparation-state and plated-dish atlas.
 - Replaced generic counters with nine detailed isometric produce, prep, cooking, plating, serving, washing and trash stations.

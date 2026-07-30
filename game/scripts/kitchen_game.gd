@@ -21,28 +21,63 @@ const RECIPES := {
 const LEVELS := [
 	{
 		"name": "FIRST ORDERS", "subtitle": "LEARN THE DINER",
+		"short": "FIRST ORDERS", "hazard": "CALM KITCHEN",
 		"duration": 90.0, "goal": 350, "order_time": 48.0,
 		"cadence": 13.0, "max_orders": 2, "recipes": ["salad"],
 	},
 	{
 		"name": "HARBOR HEAT", "subtitle": "RAINY FISH DOCK",
+		"short": "HARBOR HEAT", "hazard": "CALM KITCHEN",
 		"duration": 110.0, "goal": 650, "order_time": 43.0,
 		"cadence": 11.0, "max_orders": 3, "recipes": ["salad", "fish_plate"],
 	},
 	{
 		"name": "SUNSET SHRIMP", "subtitle": "COURTYARD SERVICE",
+		"short": "SUNSET SHRIMP", "hazard": "CALM KITCHEN",
 		"duration": 120.0, "goal": 850, "order_time": 39.0,
 		"cadence": 9.5, "max_orders": 3, "recipes": ["shrimp_plate", "fish_plate", "shrimp_plate"],
 	},
 	{
 		"name": "GREENHOUSE", "subtitle": "MARKET NIGHT",
+		"short": "GREENHOUSE", "hazard": "CALM KITCHEN",
 		"duration": 125.0, "goal": 1100, "order_time": 36.0,
 		"cadence": 8.0, "max_orders": 4, "recipes": ["mushroom_bowl", "shrimp_plate"],
 	},
 	{
-		"name": "ROOFTOP FEAST", "subtitle": "THE FINAL SHIFT",
+		"name": "ROOFTOP FEAST", "subtitle": "NEON CITY SERVICE",
+		"short": "ROOFTOP", "hazard": "CALM KITCHEN",
 		"duration": 135.0, "goal": 1450, "order_time": 32.0,
 		"cadence": 6.8, "max_orders": 4, "recipes": ["steak_plate", "mushroom_bowl", "shrimp_plate"],
+	},
+	{
+		"name": "FERRY FRENZY", "subtitle": "SWAYING OCEAN DECK",
+		"short": "FERRY FRENZY", "hazard": "SWAY + CART",
+		"duration": 140.0, "goal": 1650, "order_time": 31.0,
+		"cadence": 6.5, "max_orders": 4, "recipes": ["fish_plate", "shrimp_plate", "salad"],
+	},
+	{
+		"name": "BAZAAR ROLL", "subtitle": "CARTS CROSS THE MARKET",
+		"short": "BAZAAR ROLL", "hazard": "CROSSING CART",
+		"duration": 145.0, "goal": 1850, "order_time": 30.0,
+		"cadence": 6.1, "max_orders": 4, "recipes": ["steak_plate", "shrimp_plate", "salad"],
+	},
+	{
+		"name": "ICE LODGE", "subtitle": "SLIPPERY SERVICE",
+		"short": "ICE LODGE", "hazard": "SLIDE + CART",
+		"duration": 150.0, "goal": 2050, "order_time": 29.0,
+		"cadence": 5.8, "max_orders": 4, "recipes": ["mushroom_bowl", "steak_plate"],
+	},
+	{
+		"name": "NIGHT EXPRESS", "subtitle": "THE WHOLE TRAIN LURCHES",
+		"short": "NIGHT TRAIN", "hazard": "LURCH + CART",
+		"duration": 155.0, "goal": 2300, "order_time": 28.0,
+		"cadence": 5.5, "max_orders": 4, "recipes": ["fish_plate", "steak_plate", "mushroom_bowl"],
+	},
+	{
+		"name": "SKYSHIP STORM", "subtitle": "THE GALE-FORCE FINALE",
+		"short": "SKYSHIP", "hazard": "WIND + CART",
+		"duration": 165.0, "goal": 2600, "order_time": 27.0,
+		"cadence": 5.2, "max_orders": 4, "recipes": ["shrimp_plate", "mushroom_bowl", "steak_plate"],
 	},
 ]
 const LEVEL_LAYOUTS := [
@@ -74,9 +109,40 @@ const LEVEL_LAYOUTS := [
 		"board": Vector2(205, 106), "pan": Vector2(350, 108), "assembly": Vector2(482, 138),
 		"serve": Vector2(558, 84), "sink": Vector2(553, 225), "trash": Vector2(451, 276),
 	},
+	{
+		"fish": Vector2(74, 112), "shrimp": Vector2(72, 207),
+		"tomato": Vector2(174, 298), "lettuce": Vector2(287, 298),
+		"board": Vector2(205, 108), "pan": Vector2(351, 114), "assembly": Vector2(474, 146),
+		"serve": Vector2(558, 84), "sink": Vector2(554, 235), "trash": Vector2(408, 297),
+	},
+	{
+		"steak": Vector2(74, 112), "tomato": Vector2(72, 211),
+		"shrimp": Vector2(181, 299), "lettuce": Vector2(296, 299),
+		"board": Vector2(214, 106), "pan": Vector2(383, 112), "assembly": Vector2(504, 157),
+		"serve": Vector2(561, 84), "sink": Vector2(554, 239), "trash": Vector2(418, 298),
+	},
+	{
+		"mushroom": Vector2(75, 111), "onion": Vector2(72, 205),
+		"steak": Vector2(188, 298), "tomato": Vector2(305, 298),
+		"board": Vector2(219, 109), "pan": Vector2(386, 114), "assembly": Vector2(505, 148),
+		"serve": Vector2(561, 84), "sink": Vector2(554, 235), "trash": Vector2(421, 297),
+	},
+	{
+		"fish": Vector2(73, 111), "tomato": Vector2(72, 205),
+		"steak": Vector2(185, 298), "mushroom": Vector2(300, 298), "onion": Vector2(414, 298),
+		"board": Vector2(207, 106), "pan": Vector2(356, 111), "assembly": Vector2(491, 145),
+		"serve": Vector2(560, 84), "sink": Vector2(553, 232), "trash": Vector2(451, 286),
+	},
+	{
+		"shrimp": Vector2(73, 111), "lettuce": Vector2(72, 202), "mushroom": Vector2(76, 277),
+		"onion": Vector2(187, 298), "steak": Vector2(301, 298), "tomato": Vector2(416, 298),
+		"board": Vector2(211, 106), "pan": Vector2(359, 110), "assembly": Vector2(492, 144),
+		"serve": Vector2(560, 84), "sink": Vector2(552, 230), "trash": Vector2(454, 282),
+	},
 ]
 const LEVEL_STARTS := [
 	Vector2(317, 265), Vector2(315, 254), Vector2(330, 250), Vector2(320, 252), Vector2(325, 245),
+	Vector2(326, 254), Vector2(320, 251), Vector2(324, 246), Vector2(325, 250), Vector2(320, 247),
 ]
 
 const CREAM := Color("#fff1c7")
@@ -112,7 +178,7 @@ var missed := 0
 var best_score := 0
 var active_level := 0
 var unlocked_level := 1
-var level_stars: Array[int] = [0, 0, 0, 0, 0]
+var level_stars: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 var level_passed := false
 var clean_plates := 2
 var dirty_plates := 0
@@ -138,8 +204,15 @@ var touch_action := -1
 var joystick_value := Vector2.ZERO
 var active_station := ""
 var rng := RandomNumberGenerator.new()
+var hazard_position := Vector2(-200.0, -200.0)
+var hazard_previous := Vector2(-200.0, -200.0)
+var hazard_velocity := Vector2.ZERO
+var hazard_hit_cooldown := 0.0
+var hazard_intro_time := 0.0
+var lurch_strength := 0.0
 
 var station_positions: Dictionary = LEVEL_LAYOUTS[0].duplicate()
+var base_station_positions: Dictionary = LEVEL_LAYOUTS[0].duplicate()
 
 @onready var kitchen_textures: Array = [
 	load("res://assets/art/diner-kitchen.png"),
@@ -147,6 +220,11 @@ var station_positions: Dictionary = LEVEL_LAYOUTS[0].duplicate()
 	load("res://assets/art/kitchen-courtyard.png"),
 	load("res://assets/art/kitchen-greenhouse.png"),
 	load("res://assets/art/kitchen-rooftop.png"),
+	load("res://assets/art/kitchen-ferry.png"),
+	load("res://assets/art/kitchen-bazaar.png"),
+	load("res://assets/art/kitchen-ice-lodge.png"),
+	load("res://assets/art/kitchen-night-train.png"),
+	load("res://assets/art/kitchen-skyship.png"),
 ]
 @onready var chef_walk_texture: Texture2D = load("res://assets/art/chef-walk-atlas.png")
 @onready var food_texture: Texture2D = load("res://assets/art/food-atlas.png")
@@ -174,7 +252,8 @@ func start_game(use_assist := false, level_index := -1) -> void:
 	if level_index >= 0:
 		active_level = clampi(level_index, 0, LEVELS.size() - 1)
 	var level: Dictionary = LEVELS[active_level]
-	station_positions = LEVEL_LAYOUTS[active_level].duplicate()
+	base_station_positions = LEVEL_LAYOUTS[active_level].duplicate()
+	station_positions = base_station_positions.duplicate()
 	player = LEVEL_STARTS[active_level]
 	velocity = Vector2.ZERO
 	move_vector = Vector2.ZERO
@@ -202,7 +281,12 @@ func start_game(use_assist := false, level_index := -1) -> void:
 	first_delivery = false
 	first_pickup = false
 	level_passed = false
+	hazard_hit_cooldown = 0.0
+	hazard_intro_time = 4.5 if active_level >= 5 else 0.0
+	lurch_strength = 0.0
 	order_serial = 0
+	_update_level_hazards(0.0)
+	hazard_previous = hazard_position
 	_spawn_order(str(level["recipes"][0]), float(level["order_time"]) + (10.0 if assist_mode else 0.0))
 	queue_redraw()
 
@@ -212,11 +296,15 @@ func _process(delta: float) -> void:
 	feedback_time = maxf(0.0, feedback_time - delta)
 	dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	dash_time = maxf(0.0, dash_time - delta)
+	hazard_hit_cooldown = maxf(0.0, hazard_hit_cooldown - delta)
+	hazard_intro_time = maxf(0.0, hazard_intro_time - delta)
 	if screen != Screen.PLAYING:
 		queue_redraw()
 		return
 
+	_update_level_hazards(delta)
 	_update_movement(delta)
+	_check_hazard_collision()
 	_update_station_focus()
 	_update_hold_actions(delta)
 	_update_pan(delta)
@@ -240,7 +328,9 @@ func _update_movement(delta: float) -> void:
 		else:
 			facing_direction = 2 if move_vector.y < 0.0 else 0
 	else:
-		velocity = velocity.move_toward(Vector2.ZERO, PLAYER_FRICTION * delta)
+		var friction := 72.0 if active_level == 7 else PLAYER_FRICTION
+		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+	_apply_environment_force(delta)
 	moving = velocity.length() > 7.0
 	if moving:
 		walk_cycle += delta * 7.8 * maxf(0.55, velocity.length() / PLAYER_SPEED)
@@ -254,6 +344,94 @@ func _update_movement(delta: float) -> void:
 	if not is_equal_approx(clamped.y, player.y):
 		velocity.y = 0.0
 	player = clamped
+
+
+func _update_level_hazards(delta: float) -> void:
+	station_positions = base_station_positions.duplicate()
+	lurch_strength = 0.0
+	if active_level < 5:
+		hazard_position = Vector2(-200.0, -200.0)
+		hazard_velocity = Vector2.ZERO
+		return
+
+	match active_level:
+		5:
+			_offset_station("assembly", Vector2(sin(elapsed * 1.25) * 34.0, 0.0))
+			_offset_station("board", Vector2(0.0, sin(elapsed * 1.55) * 18.0))
+			hazard_position = Vector2(320.0 + sin(elapsed * 1.18 - PI / 2.0) * 220.0, 237.0)
+		6:
+			_offset_station("board", Vector2(0.0, sin(elapsed * 1.35) * 31.0))
+			_offset_station("pan", Vector2(cos(elapsed * 1.05) * 38.0, 0.0))
+			hazard_position = Vector2(326.0, 192.0 + sin(elapsed * 1.42) * 99.0)
+		7:
+			_offset_station("pan", Vector2(sin(elapsed * 0.92) * 43.0, 0.0))
+			_offset_station("assembly", Vector2(sin(elapsed * 0.78 + 2.0) * 35.0, 0.0))
+			var ice_phase := (sin(elapsed * 0.92) + 1.0) * 0.5
+			hazard_position = Vector2(112.0 + ice_phase * 420.0, 276.0 - ice_phase * 145.0)
+		8:
+			var pulse := sin(elapsed * 2.15)
+			lurch_strength = signf(pulse) * pow(absf(pulse), 8.0)
+			var train_shift := Vector2(lurch_strength * 27.0, 0.0)
+			_offset_station("board", train_shift)
+			_offset_station("pan", train_shift)
+			_offset_station("assembly", train_shift)
+			hazard_position = Vector2(320.0 + sin(elapsed * 1.72) * 232.0, 190.0)
+		9:
+			_offset_station("board", Vector2(sin(elapsed * 1.15) * 36.0, cos(elapsed * 0.82) * 12.0))
+			_offset_station("pan", Vector2(cos(elapsed * 1.28) * 32.0, 0.0))
+			_offset_station("assembly", Vector2(sin(elapsed * 0.95 + 1.7) * 39.0, 0.0))
+			hazard_position = Vector2(
+				320.0 + sin(elapsed * 1.27) * 218.0,
+				192.0 + cos(elapsed * 1.63) * 92.0
+			)
+
+	if delta > 0.0:
+		hazard_velocity = (hazard_position - hazard_previous) / delta
+	hazard_previous = hazard_position
+
+
+func _offset_station(station: String, offset: Vector2) -> void:
+	if base_station_positions.has(station):
+		station_positions[station] = Vector2(base_station_positions[station]) + offset
+
+
+func _apply_environment_force(delta: float) -> void:
+	match active_level:
+		5:
+			velocity.x += sin(elapsed * 1.7) * 58.0 * delta
+		8:
+			velocity.x += lurch_strength * 245.0 * delta
+		9:
+			velocity += Vector2(sin(elapsed * 0.86) * 118.0, cos(elapsed * 0.63) * 23.0) * delta
+
+
+func _check_hazard_collision() -> void:
+	if active_level < 5 or hazard_hit_cooldown > 0.0:
+		return
+	if player.distance_to(hazard_position) > 31.0:
+		return
+	hazard_hit_cooldown = 1.15
+	var impact_direction := hazard_velocity.normalized()
+	if impact_direction.length() < 0.1:
+		impact_direction = (player - hazard_position).normalized()
+	if impact_direction.length() < 0.1:
+		impact_direction = Vector2.RIGHT
+	velocity = impact_direction * 185.0
+	player += impact_direction * 17.0
+	player.x = clampf(player.x, FLOOR.position.x, FLOOR.end.x)
+	player.y = clampf(player.y, FLOOR.position.y + 28.0, FLOOR.end.y)
+	if held.is_empty():
+		_show_feedback("DODGE THE MOVING CART!", RED)
+	else:
+		var dropped_dish: bool = held.get("kind", "") == "dish"
+		held = {}
+		combo = 1
+		if dropped_dish:
+			dirty_plates += 1
+			_show_feedback("DISH DROPPED — PLATE IS DIRTY!", RED)
+		else:
+			_show_feedback("FOOD DROPPED!", RED)
+	feedback_time = 2.0
 
 
 func _update_station_focus() -> void:
@@ -643,7 +821,7 @@ func _draw_menu() -> void:
 	draw_rect(Rect2(107, 45, 426, 278), ORANGE, false, 3.0)
 	_draw_centered("MIDNIGHT", Rect2(120, 64, 400, 42), 34, CREAM)
 	_draw_centered("DINER RUSH", Rect2(120, 101, 400, 50), 42, ORANGE)
-	_draw_centered("5 LEVEL COOKING CAMPAIGN", Rect2(120, 162, 400, 24), 14, TEAL)
+	_draw_centered("10 LEVEL COOKING CAMPAIGN", Rect2(120, 162, 400, 24), 14, TEAL)
 	_draw_button(Rect2(213, 234, 214, 48), "CHOOSE LEVEL", ORANGE)
 	_draw_button(Rect2(246, 292, 148, 31), "EASY CAMPAIGN", TEAL, 12)
 	_draw_centered("CHOP  •  COOK  •  SERVE", Rect2(160, 202, 320, 20), 11, Color("#b6c9bd"))
@@ -664,51 +842,157 @@ func _draw_level_select() -> void:
 
 
 func _level_card_rect(index: int) -> Rect2:
-	if index < 3:
-		return Rect2(43 + index * 190, 88, 174, 92)
-	return Rect2(138 + (index - 3) * 190, 196, 174, 92)
+	var column := index % 5
+	var row := index / 5
+	return Rect2(18 + column * 122, 84 + row * 105, 116, 89)
 
 
 func _draw_level_card(index: int, rect: Rect2) -> void:
 	var level: Dictionary = LEVELS[index]
 	var unlocked := index < unlocked_level
 	var fill := Color(0.04, 0.14, 0.145, 0.96) if unlocked else Color(0.035, 0.07, 0.075, 0.96)
-	var border := ORANGE if unlocked else Color("#405353")
+	var border := (RED if index >= 5 else ORANGE) if unlocked else Color("#405353")
 	draw_rect(rect, fill)
 	draw_rect(rect, border, false, 2.0)
-	draw_circle(rect.position + Vector2(25, 24), 15, ORANGE if unlocked else Color("#405353"))
-	_draw_centered(str(index + 1) if unlocked else "×", Rect2(rect.position + Vector2(10, 9), Vector2(30, 30)), 16, INK if unlocked else CREAM)
-	_draw_label(str(level["name"]), rect.position + Vector2(48, 24), 12, CREAM if unlocked else Color("#71807d"))
-	_draw_label(str(level["subtitle"]), rect.position + Vector2(13, 50), 8, TEAL if unlocked else Color("#53615e"))
-	_draw_label("GOAL " + str(level["goal"]), rect.position + Vector2(13, 72), 10, CREAM if unlocked else Color("#53615e"))
+	draw_circle(rect.position + Vector2(17, 17), 11, border if unlocked else Color("#405353"))
+	_draw_centered(str(index + 1) if unlocked else "×", Rect2(rect.position + Vector2(6, 6), Vector2(22, 22)), 11, INK if unlocked else CREAM)
+	_draw_centered(str(level["short"]), Rect2(rect.position + Vector2(31, 7), Vector2(80, 20)), 9, CREAM if unlocked else Color("#71807d"))
+	_draw_centered(str(level["hazard"]), Rect2(rect.position + Vector2(5, 33), Vector2(106, 16)), 7, RED if unlocked and index >= 5 else (TEAL if unlocked else Color("#53615e")))
+	_draw_centered("GOAL " + str(level["goal"]), Rect2(rect.position + Vector2(7, 51), Vector2(102, 16)), 9, CREAM if unlocked else Color("#53615e"))
 	for star_index in 3:
 		_draw_star(
-			rect.position + Vector2(117 + star_index * 18, 69),
-			7,
+			rect.position + Vector2(42 + star_index * 16, 77),
+			6,
 			ORANGE if star_index < level_stars[index] else Color("#344946")
 		)
 
 
 func _draw_kitchen() -> void:
 	_draw_top_hud()
+	_draw_hazard_lane()
+	var drawables: Array[Dictionary] = []
 	var station_names: Array = station_positions.keys()
-	station_names.sort_custom(func(a: String, b: String) -> bool:
-		return station_positions[a].y < station_positions[b].y
-	)
-	var player_drawn := false
 	for station: String in station_names:
-		if not player_drawn and station_positions[station].y > player.y:
-			_draw_player()
-			player_drawn = true
-		_draw_station(station, station_positions[station])
-	if not player_drawn:
-		_draw_player()
+		drawables.append({"kind": "station", "name": station, "y": station_positions[station].y})
+	drawables.append({"kind": "player", "y": player.y})
+	if active_level >= 5:
+		drawables.append({"kind": "hazard", "y": hazard_position.y})
+	drawables.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["y"]) < float(b["y"])
+	)
+	for drawable in drawables:
+		match drawable["kind"]:
+			"station":
+				var station_name := str(drawable["name"])
+				_draw_station(station_name, station_positions[station_name])
+			"player":
+				_draw_player()
+			"hazard":
+				_draw_moving_cart()
 	_draw_controls()
 	if not first_delivery:
 		_draw_tutorial_guide()
-	if feedback_time > 0.0 and first_delivery:
+	if active_level >= 5:
+		_draw_hazard_badge()
+	if hazard_intro_time > 0.0:
+		_draw_hazard_intro()
+	if feedback_time > 0.0 and (first_delivery or active_level >= 5):
 		var rise := (1.4 - feedback_time) * 5.0
 		_draw_centered(feedback, Rect2(190, 47 - rise, 260, 24), 14, feedback_color)
+
+
+func _draw_hazard_lane() -> void:
+	if active_level < 5:
+		return
+	var lane_color := Color(1.0, 0.28, 0.20, 0.25 + sin(elapsed * 5.0) * 0.06)
+	match active_level:
+		5:
+			_draw_warning_line(Vector2(91, 237), Vector2(549, 237), lane_color)
+		6:
+			_draw_warning_line(Vector2(326, 87), Vector2(326, 306), lane_color)
+		7:
+			_draw_warning_line(Vector2(103, 281), Vector2(541, 126), lane_color)
+		8:
+			_draw_warning_line(Vector2(79, 190), Vector2(561, 190), lane_color)
+		9:
+			var loop := PackedVector2Array()
+			for index in 33:
+				var angle := TAU * index / 32.0
+				loop.append(Vector2(320.0 + sin(angle) * 218.0, 192.0 + cos(angle) * 92.0))
+			draw_polyline(loop, lane_color, 3.0)
+
+
+func _draw_warning_line(from: Vector2, to: Vector2, color: Color) -> void:
+	draw_line(from, to, Color(0.05, 0.02, 0.02, 0.38), 8.0)
+	var distance := from.distance_to(to)
+	var direction := (to - from).normalized()
+	var segment_count := maxi(1, int(distance / 34.0))
+	for index in segment_count:
+		if index % 2 == 0:
+			var start := from + direction * (index * distance / segment_count)
+			var finish := from + direction * ((index + 0.72) * distance / segment_count)
+			draw_line(start, finish, color, 4.0)
+
+
+func _draw_moving_cart() -> void:
+	var bob := sin(elapsed * 10.0) * 1.7
+	var cart_center := hazard_position + Vector2(0, bob)
+	_draw_oval(cart_center + Vector2(0, 17), Vector2(31, 7), SHADOW)
+	draw_circle(cart_center + Vector2(-22, 18), 5.0, INK)
+	draw_circle(cart_center + Vector2(22, 18), 5.0, INK)
+	var source_size := Vector2(station_texture.get_width() / 3.0, station_texture.get_height() / 3.0)
+	var source := Rect2(Vector2(0, 2) * source_size, source_size)
+	draw_texture_rect_region(
+		station_texture,
+		Rect2(cart_center - Vector2(40, 40), Vector2(80, 58)),
+		source
+	)
+	draw_rect(Rect2(cart_center + Vector2(-27, 6), Vector2(54, 5)), RED)
+	draw_rect(Rect2(cart_center + Vector2(-17, 6), Vector2(10, 5)), CREAM)
+	draw_rect(Rect2(cart_center + Vector2(7, 6), Vector2(10, 5)), CREAM)
+	var motion_direction := -hazard_velocity.normalized()
+	if motion_direction.length() > 0.1:
+		for index in 3:
+			var line_start := cart_center + motion_direction * (34.0 + index * 8.0) + Vector2(0, -10 + index * 9)
+			draw_line(line_start, line_start + motion_direction * 12.0, CREAM, 2.0)
+	var warning_center := cart_center + Vector2(0, -45 + sin(elapsed * 7.0) * 2.0)
+	var warning_triangle := PackedVector2Array([
+		warning_center + Vector2(0, -10),
+		warning_center + Vector2(11, 9),
+		warning_center + Vector2(-11, 9),
+	])
+	draw_colored_polygon(warning_triangle, ORANGE)
+	draw_polyline(PackedVector2Array([
+		warning_triangle[0], warning_triangle[1], warning_triangle[2], warning_triangle[0],
+	]), INK, 2.0)
+	_draw_centered("!", Rect2(warning_center + Vector2(-8, -7), Vector2(16, 16)), 10, INK)
+
+
+func _draw_hazard_badge() -> void:
+	var hazard_name := str(LEVELS[active_level]["hazard"])
+	var rect := Rect2(470, 51, 162, 18)
+	draw_rect(rect, Color(0.04, 0.07, 0.08, 0.88))
+	draw_rect(rect, RED, false, 1.0)
+	_draw_centered(hazard_name, rect, 8, CREAM)
+
+
+func _draw_hazard_intro() -> void:
+	var message := ""
+	match active_level:
+		5:
+			message = "DECK SWAYS • MOVING CARTS DROP FOOD"
+		6:
+			message = "DODGE CROSSING CARTS • COUNTERS MOVE"
+		7:
+			message = "ICE KEEPS YOU SLIDING • PLAN YOUR STOP"
+		8:
+			message = "TRAIN LURCHES • HOLD YOUR COURSE"
+		9:
+			message = "GALE WINDS PUSH • CARTS LOOP THE DECK"
+	var rect := Rect2(139, 53, 362, 34)
+	draw_rect(rect, Color(0.03, 0.07, 0.08, 0.95))
+	draw_rect(rect, RED, false, 2.0)
+	_draw_centered("⚠  " + message, rect, 10, CREAM)
 
 
 func _draw_top_hud() -> void:
@@ -745,6 +1029,18 @@ func _draw_station(kind: String, position: Vector2) -> void:
 	var pulse := 1.0 + sin(elapsed * 7.0) * 0.06 if focused else 1.0
 	if focused:
 		draw_circle(position + Vector2(0, 4), 38.0 * pulse, Color(1.0, 0.72, 0.26, 0.20))
+	if kind in _moving_stations():
+		var marker_color := Color(0.98, 0.34, 0.24, 0.72 + sin(elapsed * 6.0) * 0.15)
+		draw_line(position + Vector2(-31, 17), position + Vector2(31, 17), marker_color, 3.0)
+		for side in [-1.0, 1.0]:
+			var arrow_x: float = position.x + side * 35.0
+			var direction: float = side
+			var arrow := PackedVector2Array([
+				Vector2(arrow_x + direction * 6.0, position.y + 17),
+				Vector2(arrow_x - direction * 3.0, position.y + 11),
+				Vector2(arrow_x - direction * 3.0, position.y + 23),
+			])
+			draw_colored_polygon(arrow, marker_color)
 	var station_cells := {
 		"tomato": Vector2i(0, 0), "lettuce": Vector2i(1, 0), "fish": Vector2i(2, 0),
 		"board": Vector2i(0, 1), "pan": Vector2i(1, 1), "assembly": Vector2i(2, 1),
@@ -803,6 +1099,21 @@ func _draw_station(kind: String, position: Vector2) -> void:
 				_draw_label(str(dirty_plates), position + Vector2(19, -20), 11, CREAM)
 			if wash_progress > 0.0:
 				_draw_progress(position + Vector2(-20, 22), wash_progress / 1.25, TEAL)
+
+
+func _moving_stations() -> PackedStringArray:
+	match active_level:
+		5:
+			return PackedStringArray(["board", "assembly"])
+		6:
+			return PackedStringArray(["board", "pan"])
+		7:
+			return PackedStringArray(["pan", "assembly"])
+		8:
+			return PackedStringArray(["board", "pan", "assembly"])
+		9:
+			return PackedStringArray(["board", "pan", "assembly"])
+	return PackedStringArray()
 
 
 func _draw_player() -> void:

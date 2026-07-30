@@ -15,8 +15,9 @@ func _run() -> void:
 	game.unlocked_level = 1
 	game.open_level_select()
 	_expect(game.screen == game.Screen.LEVEL_SELECT, "campaign opens the level-select screen")
-	_expect(game.LEVELS.size() == 5, "campaign contains five levels")
-	_expect(game.kitchen_textures.size() == 5, "each level has its own environment texture")
+	_expect(game.LEVELS.size() == 10, "campaign contains ten levels")
+	_expect(game.kitchen_textures.size() == 10, "each level has its own environment texture")
+	_expect(game._level_card_rect(0) != game._level_card_rect(9), "all ten levels have separate selector cards")
 	game.start_game(false, 0)
 	_expect(game.orders.size() == 1, "round begins with one guided order")
 	_expect(game.orders[0].recipe == "salad", "first order is a salad")
@@ -117,9 +118,53 @@ func _run() -> void:
 	_expect(game.LEVELS[4].goal == 1450, "final level has the highest score goal")
 	_expect(game.station_positions.has("steak"), "rooftop level introduces steak")
 	_expect(game.orders[0].recipe == "steak_plate", "final shift begins with the rooftop recipe")
+
+	# The last five levels add animated furniture and distinct physical hazards.
+	game.start_game(false, 5)
+	var ferry_assembly_start: Vector2 = game.base_station_positions.assembly
+	game.elapsed = 0.8
+	game._update_level_hazards(0.1)
+	_expect(game.station_positions.assembly != ferry_assembly_start, "ferry assembly counter moves with the deck")
+	_expect(game.hazard_position.x > 0.0, "ferry launches a moving service cart")
+	game.held = {"kind": "dish", "recipe": "fish_plate"}
+	game.dirty_plates = 0
+	game.player = game.hazard_position
+	game.hazard_velocity = Vector2.RIGHT * 100.0
+	game.hazard_hit_cooldown = 0.0
+	game._check_hazard_collision()
+	_expect(game.held.is_empty(), "cart collision drops the carried dish")
+	_expect(game.dirty_plates == 1, "a dropped dish returns a dirty plate")
+
+	game.start_game(false, 6)
+	_expect(game.LEVELS[6].hazard == "CROSSING CART", "bazaar clearly labels its crossing-cart hazard")
+	var bazaar_board_start: Vector2 = game.base_station_positions.board
+	game.elapsed = 0.9
+	game._update_level_hazards(0.1)
+	_expect(game.station_positions.board != bazaar_board_start, "bazaar chopping counter moves vertically")
+
+	game.start_game(false, 7)
+	game.velocity = Vector2.RIGHT * 100.0
+	game.joystick_value = Vector2.ZERO
+	game._update_movement(0.1)
+	_expect(game.velocity.length() > 90.0, "ice lodge keeps momentum instead of stopping normally")
+
+	game.start_game(false, 8)
+	game.elapsed = PI / 4.3
+	game._update_level_hazards(0.1)
+	_expect(absf(game.lurch_strength) > 0.9, "night train produces a strong rhythmic lurch")
+	_expect(game.station_positions.board != game.base_station_positions.board, "train lurch moves the preparation furniture")
+
+	game.start_game(false, 9)
+	game.elapsed = 1.0
+	game.velocity = Vector2.ZERO
+	game.joystick_value = Vector2.ZERO
+	game._update_movement(0.1)
+	_expect(game.velocity.length() > 0.0, "skyship wind pushes the player")
+	_expect(game._moving_stations().size() == 3, "skyship animates several preparation stations")
+
 	game.active_level = 0
 	game.unlocked_level = 1
-	game.level_stars = [0, 0, 0, 0, 0]
+	game.level_stars = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	game.score = 350
 	game._finish_round()
 	_expect(game.level_passed, "reaching the goal clears the level")
@@ -127,7 +172,7 @@ func _run() -> void:
 	_expect(game.level_stars[0] == 1, "earned stars persist per level")
 
 	if failures.is_empty():
-		print("PASS: five levels, progression rules, movement, and full kitchen loop")
+		print("PASS: ten levels, animated hazards, progression, movement, and full kitchen loop")
 		quit(0)
 	else:
 		for failure in failures:
